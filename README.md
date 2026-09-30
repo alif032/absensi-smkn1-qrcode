@@ -8,6 +8,7 @@ Panduan lengkap untuk melakukan *clone* dan menjalankan proyek ini di komputer l
 
 * **Backend Framework:** Laravel  
 * **Authentication:** Laravel Fortify (Headless Authentication Backend)  
+* **Authorization & Roles:** Spatie Laravel Permission
 * **Frontend:** Vue.js \+ Inertia.js (Single Page Application experience)  
 * **Styling:** Tailwind CSS
 
