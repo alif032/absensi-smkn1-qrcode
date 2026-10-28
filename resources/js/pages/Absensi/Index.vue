@@ -88,11 +88,12 @@ const submitExport = () => {
 // Edit Status Modal & Form Handling
 const modalEdit = ref(false)
 const selectedSiswaNama = ref('')
-
+const canPulangAwal = ref(false)
 const formStatus = useForm({
     siswa_id: null as number | null,
     status: 'hadir' as 'hadir' | 'terlambat' | 'izin' | 'sakit' | 'alpa',
-    alasan: ''
+    alasan: '',
+    pulang_awal: false,
 })
 
 const openModalEdit = (row: any) => {
@@ -102,6 +103,11 @@ const openModalEdit = (row: any) => {
     formStatus.siswa_id = row.id || row.siswa_id || null
     formStatus.status = row.absensi_hari_ini?.status || row.status || 'hadir'
     formStatus.alasan = row.absensi_hari_ini?.alasan || row.alasan || ''
+    formStatus.pulang_awal = false
+
+    const waktuMasuk = row.absensi_hari_ini?.waktu_masuk || row.waktu_masuk
+    const waktuPulang = row.absensi_hari_ini?.waktu_pulang || row.waktu_pulang
+    canPulangAwal.value = Boolean(waktuMasuk && !waktuPulang)
     
     selectedSiswaNama.value = row.nama || row.siswa?.nama || 'Siswa'
     modalEdit.value = true
@@ -290,6 +296,20 @@ const getStatusBadgeClass = (status?: string | null) => {
                         <label class="block text-xs font-medium text-slate-700">Catatan / Alasan</label>
                         <textarea v-model="formStatus.alasan" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm focus:border-indigo-500 focus:outline-none" placeholder="Masukkan alasan jika izin/sakit/perubahan..."></textarea>
                         <span v-if="formStatus.errors.alasan" class="text-xs text-rose-500 mt-1 block">{{ formStatus.errors.alasan }}</span>
+                    </div>
+
+                    <div v-if="canPulangAwal" class="rounded-lg border border-amber-200 bg-amber-50/70 p-3">
+                        <label class="flex items-start gap-2.5 cursor-pointer">
+                            <input
+                                v-model="formStatus.pulang_awal"
+                                type="checkbox"
+                                class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                            />
+                            <span class="text-xs text-slate-700 leading-relaxed">
+                                <strong class="font-semibold text-slate-900 block">Izin Pulang Lebih Awal (Sakit di Sekolah / Lomba)</strong>
+                                Catat jam pulang siswa sekarang agar tidak ditandai bolos oleh evaluasi otomatis malam hari.
+                            </span>
+                        </label>
                     </div>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="modalEdit = false" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">Batal</button>

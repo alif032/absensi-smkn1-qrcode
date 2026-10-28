@@ -77,6 +77,12 @@ Route::middleware([
         Route::post('/perbarui-status', [Controllers\AbsensiController::class, 'updateStatusManual'])->middleware('permission:attendance.edit')->name('perbarui-status');
         });
 
+    // --- CATATAN TIDAK ABSEN PULANG (EVALUASI OTOMATIS & MANUAL) ---
+    Route::middleware('permission:checkout_violation.view')->prefix('catatan-pulang')->name('catatan-pulang.')->group(function () {
+        Route::get('/', [Controllers\CatatanPulangController::class, 'index'])->name('index');
+        Route::post('/evaluasi', [Controllers\CatatanPulangController::class, 'evaluasiManual'])->name('evaluasi');
+    });
+
     // --- DATA MASTER SISWA ---
     Route::middleware('permission:students.manage')->prefix('siswa')->name('siswa.')->group(function () {
         Route::get('/', [Controllers\SiswaController::class, 'index'])->name('index');

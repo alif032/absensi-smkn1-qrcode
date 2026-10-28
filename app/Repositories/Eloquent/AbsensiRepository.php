@@ -3,11 +3,13 @@
 namespace App\Repositories\Eloquent;
 
 use App\Models\Absensi;
+use App\Models\RekapPelanggaran;
 use App\Models\Siswa;
 use App\Repositories\Contracts\AbsensiRepositoryInterface;
 use App\Repositories\Contracts\JamOperasionalRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
 class AbsensiRepository implements AbsensiRepositoryInterface
@@ -210,7 +212,7 @@ class AbsensiRepository implements AbsensiRepositoryInterface
         ];
     }
 
-    public function updateStatusManual(int $siswaId, string $status, ?string $alasan): bool
+    public function updateStatusManual(int $siswaId, string $status, ?string $alasan, bool $pulangAwal = false): bool
     {
         $hariIni = Carbon::today();
 
@@ -226,11 +228,18 @@ class AbsensiRepository implements AbsensiRepositoryInterface
             $absensi->waktu_masuk = Carbon::now(); // atau dibiarkan null jika migrasi mengizinkan, tapi set waktu sekarang aman untuk acuan tanggal hari ini
         }
 
-        return $absensi->update([
+        $dataUpdate = [
             'status' => $status,
             'alasan' => $alasan,
             'diubah_oleh' => auth()->id(),
-        ]);
+        ];
+
+        // Jika siswa sudah absen pagi dan diizinkan pulang lebih awal (sakit di sekolah / lomba)
+        if ($pulangAwal && $absensi->waktu_masuk !== null && $absensi->waktu_pulang === null) {
+            $dataUpdate['waktu_pulang'] = Carbon::now();
+        }
+
+        return $absensi->update($dataUpdate);
     }
 
     public function getRekapAbsensi(array $filters = []): Collection
@@ -276,5 +285,118 @@ class AbsensiRepository implements AbsensiRepositoryInterface
                 $q->whereBetween('waktu_masuk', [$startDate, $endDate]);
             }
         ])->get();
+    }
+
+    public function evaluasiPresensiHarian(?string $tanggal = null): array
+    {
+        $targetDate = $tanggal ? Carbon::parse($tanggal)->startOfDay() : Carbon::today();
+        $pengaturan = $this->jamRepo->getPengaturan();
+
+        // Lewati evaluasi jika hari Sabtu, Minggu, atau sedang diset libur di pengaturan
+        if ($targetDate->isSaturday() || $targetDate->isSunday() || $pengaturan->is_libur) {
+            return [
+                'success' => false,
+                'message' => 'Evaluasi otomatis dilewati karena hari libur atau akhir pekan (Sabtu/Minggu).',
+                'total_alpa_baru' => 0,
+                'total_tidak_pulang' => 0,
+            ];
+        }
+
+        $totalAlpaBaru = 0;
+        $totalTidakPulang = 0;
+
+        DB::transaction(function () use ($targetDate, $pengaturan, &$totalAlpaBaru, &$totalTidakPulang) {
+            $sekarang = Carbon::now();
+            $waktuAcuanAlpa = $targetDate->copy()->setTimeFromTimeString($pengaturan->jam_batas_pulang);
+
+            // 1. AUTO-ALPA (Non-Destructive: Hanya siswa aktif yang belum punya record absensi sama sekali pada tanggal tersebut)
+            $siswaBelumAbsenIds = Siswa::where('status', 'aktif')
+                ->whereDoesntHave('absensi', function ($q) use ($targetDate) {
+                    $q->whereDate('waktu_masuk', $targetDate);
+                })
+                ->pluck('id');
+
+            if ($siswaBelumAbsenIds->isNotEmpty()) {
+                $dataAlpa = $siswaBelumAbsenIds->map(fn ($id) => [
+                    'siswa_id' => $id,
+                    'waktu_masuk' => $waktuAcuanAlpa,
+                    'waktu_pulang' => null,
+                    'status' => 'alpa',
+                    'menit_terlambat' => 0,
+                    'alasan' => 'Otomatis dicatat Alpa oleh sistem (tidak melakukan presensi hingga batas akhir).',
+                    'diubah_oleh' => null,
+                    'created_at' => $sekarang,
+                    'updated_at' => $sekarang,
+                ])->all();
+
+                Absensi::insert($dataAlpa);
+                $totalAlpaBaru = count($dataAlpa);
+            }
+
+            // 2. DETEKSI TIDAK ABSEN PULANG (Hanya siswa yang hadir/terlambat pagi tetapi waktu_pulang masih kosong)
+            $absensiTanpaPulang = Absensi::whereDate('waktu_masuk', $targetDate)
+                ->whereIn('status', ['hadir', 'terlambat'])
+                ->whereNotNull('waktu_masuk')
+                ->whereNull('waktu_pulang')
+                ->get();
+
+            $jamBatasText = Carbon::parse($pengaturan->jam_batas_pulang)->format('H:i');
+
+            foreach ($absensiTanpaPulang as $absen) {
+                $jamMasukText = Carbon::parse($absen->waktu_masuk)->format('H:i');
+                $catatan = "Tercatat absen masuk pukul {$jamMasukText} ({$absen->status}), namun tidak melakukan absen pulang hingga batas waktu ({$jamBatasText}).";
+
+                $pelanggaran = RekapPelanggaran::firstOrCreate(
+                    [
+                        'absensi_id' => $absen->id,
+                        'jenis_pelanggaran' => 'Tidak Absen Pulang',
+                    ],
+                    [
+                        'siswa_id' => $absen->siswa_id,
+                        'poin' => 0,
+                        'catatan' => $catatan,
+                    ]
+                );
+
+                if ($pelanggaran->wasRecentlyCreated) {
+                    $totalTidakPulang++;
+                }
+            }
+        });
+
+        return [
+            'success' => true,
+            'message' => "Evaluasi selesai: {$totalTidakPulang} catatan tidak absen pulang baru dan {$totalAlpaBaru} siswa otomatis dicatat Alpa.",
+            'total_alpa_baru' => $totalAlpaBaru,
+            'total_tidak_pulang' => $totalTidakPulang,
+        ];
+    }
+
+    public function getCatatanTidakAbsenPulang(array $filters = []): LengthAwarePaginator
+    {
+        return RekapPelanggaran::with(['siswa.kelas', 'siswa.jurusan', 'absensi'])
+            ->where('jenis_pelanggaran', 'Tidak Absen Pulang')
+            ->when(!empty($filters['tanggal']), function ($query) use ($filters) {
+                $query->whereHas('absensi', function ($q) use ($filters) {
+                    $q->whereDate('waktu_masuk', $filters['tanggal']);
+                });
+            })
+            ->when(!empty($filters['kelas_id']), function ($query) use ($filters) {
+                $query->whereHas('siswa', function ($q) use ($filters) {
+                    $q->where('kelas_id', $filters['kelas_id']);
+                });
+            })
+            ->when(!empty($filters['search']), function ($query) use ($filters) {
+                $search = trim((string) $filters['search']);
+                $query->whereHas('siswa', function ($q) use ($search) {
+                    $q->where(function ($sub) use ($search) {
+                        $sub->where('nama', 'like', "%{$search}%")
+                            ->orWhere('nisn', 'like', "%{$search}%");
+                    });
+                });
+            })
+            ->latest()
+            ->paginate((int) ($filters['per_page'] ?? 15))
+            ->withQueryString();
     }
 }

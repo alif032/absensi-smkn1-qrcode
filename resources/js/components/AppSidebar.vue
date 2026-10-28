@@ -9,6 +9,7 @@ import {
     Activity,
     ScanBarcode,
     CalendarCheck,
+    ClipboardX,
     Users,
     GraduationCap,
     UserCog,
@@ -67,6 +68,15 @@ const navigationItems = computed(() => {
             icon: CalendarCheck,
             active: isActive('/absensi'),
             show: hasPermission('attendance.view') || hasPermission('attendance.edit'),
+            badge: null,
+        },
+        {
+            key: 'catatan-pulang',
+            title: 'Catatan Tidak Pulang',
+            href: '/catatan-pulang',
+            icon: ClipboardX,
+            active: isActive('/catatan-pulang'),
+            show: hasPermission('checkout_violation.view'),
             badge: null,
         },
         {

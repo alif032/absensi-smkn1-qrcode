@@ -24,6 +24,7 @@ class RolePermissionSeeder extends Seeder
             'monitoring.view',   // Akses melihat dasbor & statistik
             'attendance.view',     // Lihat Absensi
             'attendance.edit',       // Edit status absensi (izin, sakit, alpa, dll.)
+            'checkout_violation.view', // Lihat catatan siswa tidak absen pulang
             'students.manage',     // Kelola data master siswa
             'classes.manage',      // Kelola data master kelas & jurusan
             'users.manage',        // Kelola akun pengguna
@@ -48,6 +49,7 @@ class RolePermissionSeeder extends Seeder
         $roleIct->syncPermissions([
             'monitoring.view',
             'attendance.view',
+            'checkout_violation.view',
             'students.manage',
             'classes.manage',
             'users.manage',
@@ -66,6 +68,7 @@ class RolePermissionSeeder extends Seeder
         $roleKesiswaan->syncPermissions([
             'monitoring.view',
             'attendance.view',
+            'checkout_violation.view',
             'students.manage',
         ]);
 

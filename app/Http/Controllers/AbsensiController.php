@@ -34,15 +34,17 @@ class AbsensiController extends Controller
     public function updateStatusManual(Request $request)
     {
         $request->validate([
-            'siswa_id' => 'required|exists:siswas,id',
-            'status'   => 'required|in:hadir,terlambat,izin,sakit,alpa',
-            'alasan'   => 'nullable|string',
+            'siswa_id'    => 'required|exists:siswas,id',
+            'status'      => 'required|in:hadir,terlambat,izin,sakit,alpa',
+            'alasan'      => 'nullable|string',
+            'pulang_awal' => 'nullable|boolean',
         ]);
 
         $this->absensiRepo->updateStatusManual(
-            $request->siswa_id,
-            $request->status,
-            $request->alasan
+            (int) $request->siswa_id,
+            (string) $request->status,
+            $request->alasan,
+            $request->boolean('pulang_awal')
         );
 
         return back()->with('success', 'Status absensi siswa berhasil diperbarui.');
