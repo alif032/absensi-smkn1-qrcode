@@ -12,34 +12,51 @@ class PemindaiController extends Controller
         protected AbsensiRepositoryInterface $absensiRepo
     ) {}
 
-    public function index()
+    public function indexMasuk()
     {
-        return Inertia::render('Pemindai/Index', [
+        return Inertia::render('Pemindai/Masuk', [
             'statistikHariIni' => $this->absensiRepo->getStatistikHariIni(),
             'lastScanResult'   => null,
         ]);
     }
 
-    public function prosesBarcode(Request $request)
+    public function prosesMasuk(Request $request)
     {
         $request->validate([
             'barcode_code' => ['required', 'string'],
-            'tipe'         => ['required', 'in:masuk,pulang'],
         ]);
 
-        $barcodeCode = trim($request->barcode_code);
-
-        if ($request->tipe === 'masuk') {
-            $result = $this->absensiRepo->catatBarcodeMasuk($barcodeCode);
-        } else {
-            $result = $this->absensiRepo->catatBarcodePulang($barcodeCode);
-        }
-
-        // Ambil statistik terbaru
+        $result = $this->absensiRepo->catatBarcodeMasuk(trim($request->barcode_code));
         $statistik = $this->absensiRepo->getStatistikHariIni();
 
-        // Kirim langsung sebagai props Inertia (Tanpa Session Flash)
-        return Inertia::render('Pemindai/Index', [
+        return Inertia::render('Pemindai/Masuk', [
+            'statistikHariIni' => $statistik,
+            'lastScanResult'   => [
+                'success' => $result['success'] ?? false,
+                'message' => $result['message'] ?? 'Proses selesai.',
+                'data'    => $result['data'] ?? null,
+            ],
+        ]);
+    }
+
+    public function indexPulang()
+    {
+        return Inertia::render('Pemindai/Pulang', [
+            'statistikHariIni' => $this->absensiRepo->getStatistikHariIni(),
+            'lastScanResult'   => null,
+        ]);
+    }
+
+    public function prosesPulang(Request $request)
+    {
+        $request->validate([
+            'barcode_code' => ['required', 'string'],
+        ]);
+
+        $result = $this->absensiRepo->catatBarcodePulang(trim($request->barcode_code));
+        $statistik = $this->absensiRepo->getStatistikHariIni();
+
+        return Inertia::render('Pemindai/Pulang', [
             'statistikHariIni' => $statistik,
             'lastScanResult'   => [
                 'success' => $result['success'] ?? false,

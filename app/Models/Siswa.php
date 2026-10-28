@@ -10,45 +10,38 @@ use Carbon\Carbon;
 
 class Siswa extends Model
 {
+    protected $table = 'siswas';
+
     protected $fillable = [
         'kelas_id',
-        'jurusan_id',
-        'nisn',
         'nis',
-        'barcode_code',
+        'nisn',
         'nama',
         'jenis_kelamin',
+        'tempat_lahir',
+        'tanggal_lahir',
+        'agama',
         'no_hp_ortu',
-        'status'
+        'status',
     ];
 
     public function kelas(): BelongsTo
     {
-        return $this->belongsTo(Kelas::class);
+        return $this->belongsTo(Kelas::class, 'kelas_id');
     }
 
-    public function jurusan(): BelongsTo
+    public function riwayatKelas(): HasMany
     {
-        return $this->belongsTo(Jurusan::class);
+        return $this->hasMany(RiwayatKelasSiswa::class, 'siswas_id');
     }
 
     public function absensi(): HasMany
     {
-        return $this->hasMany(Absensi::class);
+        return $this->hasMany(Absensi::class, 'siswa_id');
     }
 
     public function absensiHariIni(): HasOne
     {
-        return $this->hasOne(Absensi::class)->whereDate('waktu_masuk', Carbon::today());
-    }
-
-    public function pelanggaran(): HasMany
-    {
-        return $this->hasMany(RekapPelanggaran::class);
-    }
-
-    public function penangananBk(): HasMany
-    {
-        return $this->hasMany(PenangananBk::class);
+        return $this->hasOne(Absensi::class, 'siswa_id')->whereDate('waktu_masuk', Carbon::today());
     }
 }

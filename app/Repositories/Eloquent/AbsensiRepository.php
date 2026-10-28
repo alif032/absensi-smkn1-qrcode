@@ -19,19 +19,17 @@ class AbsensiRepository implements AbsensiRepositoryInterface
 
     public function getAbsensiHariIni(array $filters = []): LengthAwarePaginator
     {
-        // Berbasis Siswa aktif agar siswa yang tidak hadir / belum scan tetap muncul
-        return Siswa::with(['kelas', 'jurusan', 'absensiHariIni'])
+        return Siswa::with(['kelas.konsentrasiKeahlian.programKeahlian', 'absensiHariIni'])
             ->where('status', 'aktif')
             ->when(!empty($filters['search']), function ($query) use ($filters) {
                 $query->where('nama', 'like', '%' . $filters['search'] . '%')
-                    ->orWhere('nisn', 'like', '%' . $filters['search'] . '%');
+                    ->orWhere('nisn', 'like', '%' . $filters['search'] . '%')
+                    ->orWhere('nis', 'like', '%' . $filters['search'] . '%');
             })
             ->when(!empty($filters['status']), function ($query) use ($filters) {
                 if ($filters['status'] === 'belum_absen') {
-                    // Siswa yang belum punya record absensi sama sekali hari ini
                     $query->whereDoesntHave('absensiHariIni');
                 } else {
-                    // Filter berdasarkan status kehadiran di tabel absensis (hadir, terlambat, izin, sakit, alpa)
                     $query->whereHas('absensiHariIni', function ($q) use ($filters) {
                         $q->where('status', $filters['status']);
                     });
@@ -43,15 +41,19 @@ class AbsensiRepository implements AbsensiRepositoryInterface
 
     public function catatBarcodeMasuk(string $barcodeCode): array
     {
-        $cleanBarcode = trim($barcodeCode);
+        $cleanCode = trim($barcodeCode);
 
+        // Dicari berdasarkan NISN atau NIS karena kolom barcode_code sudah tidak ada di migrasi baru
         /** @var Siswa|null $siswa */
-        $siswa = Siswa::with(['kelas', 'jurusan'])->where('barcode_code', $cleanBarcode)->first();
+        $siswa = Siswa::with(['kelas.konsentrasiKeahlian.programKeahlian'])
+            ->where('nisn', $cleanCode)
+            ->orWhere('nis', $cleanCode)
+            ->first();
 
         if (!$siswa) {
             return [
                 'success' => false,
-                'message' => 'Barcode / NISN tidak terdaftar!',
+                'message' => 'NISN / NIS tidak terdaftar di database!',
                 'data' => null
             ];
         }
@@ -59,7 +61,7 @@ class AbsensiRepository implements AbsensiRepositoryInterface
         if ($siswa->status !== 'aktif') {
             return [
                 'success' => false,
-                'message' => "Siswa {$siswa->nama} dalam status " . strtoupper($siswa->status) . "!",
+                'message' => "Siswa {$siswa->nama} berstatus " . strtoupper($siswa->status) . "!",
                 'data' => ['siswa' => $siswa]
             ];
         }
@@ -67,8 +69,7 @@ class AbsensiRepository implements AbsensiRepositoryInterface
         $hariIni = Carbon::today();
         $sekarang = Carbon::now();
 
-        // Cek apakah sudah absen masuk hari ini
-        $sudahAbsen = Absensi::with(['siswa.kelas', 'siswa.jurusan'])
+        $sudahAbsen = Absensi::with(['siswa.kelas.konsentrasiKeahlian.programKeahlian'])
             ->where('siswa_id', $siswa->id)
             ->whereDate('waktu_masuk', $hariIni)
             ->first();
@@ -82,7 +83,6 @@ class AbsensiRepository implements AbsensiRepositoryInterface
             ];
         }
 
-        // Ambil Jam Operasional Dinamis dari Database
         $pengaturan = $this->jamRepo->getPengaturan();
 
         [$jam, $menit] = explode(':', $pengaturan->jam_masuk);
@@ -99,7 +99,6 @@ class AbsensiRepository implements AbsensiRepositoryInterface
             $menitTerlambat = (int) $jamMasukSetting->diffInMinutes($sekarang);
         }
 
-        // Simpan Presensi baru
         $idAbsensiBaru = Absensi::insertGetId([
             'siswa_id' => $siswa->id,
             'waktu_masuk' => $sekarang,
@@ -109,34 +108,33 @@ class AbsensiRepository implements AbsensiRepositoryInterface
             'updated_at' => $sekarang,
         ]);
 
-        $absensiFinal = Absensi::with(['siswa.kelas', 'siswa.jurusan'])->find($idAbsensiBaru);
+        $absensiFinal = Absensi::with(['siswa.kelas.konsentrasiKeahlian.programKeahlian'])->find($idAbsensiBaru);
 
-        // TAMBAHKAN BARIS INI: Definisikan variabel $pesan sesuai statusnya
         $pesan = $status === 'terlambat'
             ? "Presensi Masuk {$siswa->nama} Berhasil (Terlambat {$menitTerlambat} Menit)"
             : "Presensi Masuk {$siswa->nama} Berhasil (Tepat Waktu)";
 
-        // Tambahkan ini untuk melihat isinya di browser saat scan barcode:
-        // dd($absensiFinal->toArray()); 
-
         return [
             'success' => true,
-            'message' => $pesan, // Sekarang $pesan sudah dikenali
+            'message' => $pesan,
             'data' => $absensiFinal,
         ];
     }
 
     public function catatBarcodePulang(string $barcodeCode): array
     {
-        $cleanBarcode = trim($barcodeCode);
+        $cleanCode = trim($barcodeCode);
 
         /** @var Siswa|null $siswa */
-        $siswa = Siswa::with(['kelas', 'jurusan'])->where('barcode_code', $cleanBarcode)->first();
+        $siswa = Siswa::with(['kelas.konsentrasiKeahlian.programKeahlian'])
+            ->where('nisn', $cleanCode)
+            ->orWhere('nis', $cleanCode)
+            ->first();
 
         if (!$siswa) {
             return [
                 'success' => false,
-                'message' => 'Barcode / NISN tidak terdaftar!',
+                'message' => 'NISN / NIS tidak terdaftar!',
                 'data' => null
             ];
         }
@@ -144,32 +142,28 @@ class AbsensiRepository implements AbsensiRepositoryInterface
         $hariIni = Carbon::today();
         $sekarang = Carbon::now();
 
-        // Ambil Pengaturan Jam Operasional Dinamis dari Database
         $pengaturan = $this->jamRepo->getPengaturan();
 
-        // Parse Jam Mulai & Batas Pulang
         [$jamMulai, $menitMulai] = explode(':', $pengaturan->jam_pulang);
         $jamMulaiPulang = Carbon::today()->setTime((int) $jamMulai, (int) $menitMulai, 0);
 
         [$jamBatas, $menitBatas] = explode(':', $pengaturan->jam_batas_pulang);
         $jamBatasPulang = Carbon::today()->setTime((int) $jamBatas, (int) $menitBatas, 0);
 
-        // Validasi 1: Belum waktunya pulang
         if ($sekarang->lt($jamMulaiPulang)) {
             $jamPulangFormatted = $jamMulaiPulang->format('H:i');
             return [
                 'success' => false,
-                'message' => "Belum waktunya absen pulang! Absen pulang baru dibuka pukul {$jamPulangFormatted}.",
+                'message' => "Belum waktunya absen pulang! Dibuka pukul {$jamPulangFormatted}.",
                 'data' => ['siswa' => $siswa],
             ];
         }
 
-        // Validasi 2: Sudah melewati batas akhir jam pulang
         if ($sekarang->gt($jamBatasPulang)) {
             $jamBatasFormatted = $jamBatasPulang->format('H:i');
             return [
                 'success' => false,
-                'message' => "Waktu absen pulang telah ditutup! Batas akhir absen pulang adalah pukul {$jamBatasFormatted}.",
+                'message' => "Waktu absen pulang ditutup pukul {$jamBatasFormatted}.",
                 'data' => ['siswa' => $siswa],
             ];
         }
@@ -189,19 +183,17 @@ class AbsensiRepository implements AbsensiRepositoryInterface
 
         if ($absensi->waktu_pulang !== null) {
             $jamPulangText = Carbon::parse($absensi->waktu_pulang)->format('H:i');
-            $absensi->loadMissing(['siswa.kelas', 'siswa.jurusan']);
+            $absensi->loadMissing(['siswa.kelas.konsentrasiKeahlian.programKeahlian']);
             return [
                 'success' => false,
-                'message' => "{$siswa->nama} sudah melakukan absen pulang pada pukul {$jamPulangText}!",
+                'message' => "{$siswa->nama} sudah absen pulang pada pukul {$jamPulangText}!",
                 'data' => $absensi,
             ];
         }
 
-        // Update menggunakan Query Builder murni agar terhindar dari error stdClass di IDE
         $absensiQuery->update(['waktu_pulang' => $sekarang]);
 
-        // Ambil data segar beserta relasi
-        $absensiFinal = Absensi::with(['siswa.kelas', 'siswa.jurusan'])->find($absensi->id);
+        $absensiFinal = Absensi::with(['siswa.kelas.konsentrasiKeahlian.programKeahlian'])->find($absensi->id);
 
         return [
             'success' => true,
@@ -214,16 +206,14 @@ class AbsensiRepository implements AbsensiRepositoryInterface
     {
         $hariIni = Carbon::today();
 
-        // Cari apakah siswa sudah punya data absensi hari ini
         $absensi = Absensi::where('siswa_id', $siswaId)
             ->whereDate('waktu_masuk', $hariIni)
             ->first();
 
         if (!$absensi) {
-            // Jika belum ada (misal siswa tidak hadir/mangkir lalu diubah jadi izin/sakit/hadir manual)
             $absensi = new Absensi();
             $absensi->siswa_id = $siswaId;
-            $absensi->waktu_masuk = Carbon::now(); // atau dibiarkan null jika migrasi mengizinkan, tapi set waktu sekarang aman untuk acuan tanggal hari ini
+            $absensi->waktu_masuk = Carbon::now();
         }
 
         return $absensi->update([
@@ -235,7 +225,7 @@ class AbsensiRepository implements AbsensiRepositoryInterface
 
     public function getRekapAbsensi(array $filters = []): Collection
     {
-        return Absensi::with(['siswa.kelas', 'siswa.jurusan'])
+        return Absensi::with(['siswa.kelas.konsentrasiKeahlian.programKeahlian'])
             ->when(!empty($filters['start_date']), fn($q) => $q->whereDate('waktu_masuk', '>=', $filters['start_date']))
             ->when(!empty($filters['end_date']), fn($q) => $q->whereDate('waktu_masuk', '<=', $filters['end_date']))
             ->latest('waktu_masuk')
@@ -261,7 +251,7 @@ class AbsensiRepository implements AbsensiRepositoryInterface
 
     public function getLogTerbaru(int $limit = 5): Collection
     {
-        return Absensi::with(['siswa.kelas', 'siswa.jurusan'])
+        return Absensi::with(['siswa.kelas.konsentrasiKeahlian.programKeahlian'])
             ->latest('updated_at')
             ->limit($limit)
             ->get();
@@ -270,8 +260,7 @@ class AbsensiRepository implements AbsensiRepositoryInterface
     public function getRekapLaporan(string $startDate, string $endDate): Collection
     {
         return Siswa::with([
-            'kelas',
-            'jurusan',
+            'kelas.konsentrasiKeahlian.programKeahlian',
             'absensi' => function ($q) use ($startDate, $endDate) {
                 $q->whereBetween('waktu_masuk', [$startDate, $endDate]);
             }

@@ -13,14 +13,15 @@ return new class extends Migration {
         Schema::create('siswas', function (Blueprint $table) {
             $table->id();
             $table->foreignId('kelas_id')->constrained('kelas')->cascadeOnDelete();
-            $table->foreignId('jurusan_id')->constrained('jurusans')->cascadeOnDelete();
+            $table->string('nis', 10)->nullable()->unique();
             $table->string('nisn', 10)->unique();
-            $table->string('nis', 20)->nullable()->unique();
-            $table->string('barcode_code', 50)->unique(); // Ditambahkan
             $table->string('nama');
             $table->enum('jenis_kelamin', ['L', 'P']);
+            $table->string('tempat_lahir');
+            $table->date('tanggal_lahir');
+            $table->string('agama', 20);
             $table->string('no_hp_ortu', 20)->nullable();
-            $table->enum('status', ['aktif', 'lulus', 'pindah', 'do'])->default('aktif');
+            $table->enum('status', ['aktif', 'mengundurkan diri', 'pindah', 'keluar'])->default('aktif');
             $table->timestamps();
         });
     }
