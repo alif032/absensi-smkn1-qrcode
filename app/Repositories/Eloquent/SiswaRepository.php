@@ -11,21 +11,22 @@ class SiswaRepository implements SiswaRepositoryInterface
 {
     public function getPaginated(array $filters = []): LengthAwarePaginator
     {
-        return Siswa::with(['kelas', 'jurusan'])
+        return Siswa::with(['kelas.konsentrasiKeahlian'])
             ->when(!empty($filters['search']), function ($query) use ($filters) {
                 $search = $filters['search'];
                 $query->where(function ($q) use ($search) {
                     $q->where('nama', 'like', "%{$search}%")
                       ->orWhere('nisn', 'like', "%{$search}%")
-                      ->orWhere('nis', 'like', "%{$search}%")
-                      ->orWhere('barcode_code', 'like', "%{$search}%");
+                      ->orWhere('nis', 'like', "%{$search}%");
                 });
             })
             ->when(!empty($filters['kelas_id']), function ($query) use ($filters) {
                 $query->where('kelas_id', $filters['kelas_id']);
             })
-            ->when(!empty($filters['jurusan_id']), function ($query) use ($filters) {
-                $query->where('jurusan_id', $filters['jurusan_id']);
+            ->when(!empty($filters['konsentrasi_keahlian_id']), function ($query) use ($filters) {
+                $query->whereHas('kelas', function ($q) use ($filters) {
+                    $q->where('konsentrasi_keahlian_id', $filters['konsentrasi_keahlian_id']);
+                });
             })
             ->latest()
             ->paginate($filters['per_page'] ?? 15)
@@ -34,12 +35,12 @@ class SiswaRepository implements SiswaRepositoryInterface
 
     public function findById(int $id): ?Siswa
     {
-        return Siswa::with(['kelas', 'jurusan', 'absensi'])->find($id);
+        return Siswa::with(['kelas.konsentrasiKeahlian.programKeahlian', 'absensi'])->find($id);
     }
 
-    public function findByBarcode(string $barcodeCode): ?Siswa
+    public function findByNisn(string $nisn): ?Siswa
     {
-        return Siswa::where('barcode_code', $barcodeCode)->first();
+        return Siswa::where('nisn', $nisn)->first();
     }
 
     public function create(array $data): Siswa
@@ -64,20 +65,24 @@ class SiswaRepository implements SiswaRepositoryInterface
         $filePath = $file->getRealPath();
         $handle = fopen($filePath, 'r');
         
-        // Lewati baris header jika ada
+        // Lewati baris header
         fgetcsv($handle, 1000, ',');
 
         DB::transaction(function () use ($handle) {
             while (($row = fgetcsv($handle, 1000, ',')) !== FALSE) {
-                if (!empty($row[0])) {
+                if (!empty($row[0])) { // Asumsi kolom 0 adalah NISN
                     Siswa::updateOrCreate(
                         ['nisn' => $row[0]],
                         [
-                            'nama'          => $row[1] ?? '',
-                            'kelas_id'      => $row[2] ?? null,
-                            'jurusan_id'    => $row[3] ?? null,
-                            'barcode_code'  => !empty($row[4]) ? $row[4] : $row[0],
-                            'jenis_kelamin' => $row[5] ?? 'L',
+                            'nis'           => $row[1] ?? null,
+                            'nama'          => $row[2] ?? '',
+                            'kelas_id'      => $row[3] ?? null,
+                            'jenis_kelamin' => $row[4] ?? 'L',
+                            'tempat_lahir'  => $row[5] ?? '-',
+                            'tanggal_lahir' => $row[6] ?? '2000-01-01',
+                            'agama'         => $row[7] ?? 'Islam',
+                            'no_hp_ortu'    => $row[8] ?? null,
+                            'status'        => 'aktif',
                         ]
                     );
                 }

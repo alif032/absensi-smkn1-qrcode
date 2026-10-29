@@ -8,15 +8,22 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Kelas extends Model
 {
-    protected $fillable = ['jurusan_id', 'tingkat', 'nama'];
+    protected $table = 'kelas';
 
-    public function jurusan(): BelongsTo
+    // Perbarui fillable sesuai hierarki database baru
+    protected $fillable = [
+        'konsentrasi_keahlian_id',
+        'tingkat',
+        'nama',
+    ];
+
+    public function konsentrasiKeahlian(): BelongsTo
     {
-        return $this->belongsTo(Jurusan::class);
+        return $this->belongsTo(KonsentrasiKeahlian::class, 'konsentrasi_keahlian_id');
     }
 
     public function siswa(): HasMany
     {
-        return $this->hasMany(Siswa::class);
+        return $this->hasMany(Siswa::class, 'kelas_id');
     }
 }

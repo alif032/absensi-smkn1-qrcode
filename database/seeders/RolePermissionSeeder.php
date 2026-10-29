@@ -30,6 +30,12 @@ class RolePermissionSeeder extends Seeder
             'users.manage',        // Kelola akun pengguna
             'roles.manage',        // Kelola role & permission (Spatie)
             'settings.manage',     // Kelola jam operasional presensi
+            'bidang-keahlian.manage', // Kelola bidang keahlian
+            'program-keahlian.manage', // Kelola program keahlian
+            'konsentrasi-keahlian.manage', // Kelola konsentrasi keahlian
+            'kelas.manage', // Kelola kelas / rombel
+            'tahun-ajaran.manage', // Kelola tahun ajaran
+            'riwayat-kelas.manage', // Kelola riwayat kelas siswa
         ];
 
         foreach ($permissions as $permission) {

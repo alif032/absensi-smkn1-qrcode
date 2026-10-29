@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { usePermission } from '@/composables/usePermission';
 import AppLogo from '@/components/AppLogo.vue';
@@ -7,7 +7,6 @@ import NavUser from '@/components/NavUser.vue';
 import {
     LayoutDashboard,
     Activity,
-    ScanBarcode,
     CalendarCheck,
     ClipboardX,
     Users,
@@ -15,6 +14,12 @@ import {
     UserCog,
     Settings,
     ShieldCheck,
+    ChevronDown,
+    ChevronUp,
+    BookOpen,
+    Layers,
+    GitBranch,
+    History,
 } from 'lucide-vue-next';
 import {
     Sidebar,
@@ -32,7 +37,11 @@ const page = usePage();
 
 const isActive = (path: string) => page.url.startsWith(path);
 
-// Item Navigasi Datar + Ikon + Badge Opsional
+// State untuk mengontrol dropdown menu Akademik & Kelas
+// Otomatis terbuka (true) jika salah satu sub-menu sedang aktif
+const isAkademikOpen = ref(isActive('/akademik'));
+
+// Item Navigasi Utama Datar + Ikon + Badge Opsional
 const navigationItems = computed(() => {
     const isIctAdmin = hasRole(['admin_ict', 'superadmin']);
 
@@ -48,18 +57,6 @@ const navigationItems = computed(() => {
             badge: null,
         },
 
-        // --- Operasional Pemindai ---
-        {
-            key: 'pemindai',
-            title: 'Pemindai Barcode',
-            href: '/pemindai',
-            icon: ScanBarcode,
-            active: isActive('/pemindai'),
-            show: hasPermission('scan.operate'),
-            badge: 'Live',
-            badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-        },
-
         // --- Fitur Presensi & Data Master ---
         {
             key: 'absensi',
@@ -67,7 +64,9 @@ const navigationItems = computed(() => {
             href: '/absensi',
             icon: CalendarCheck,
             active: isActive('/absensi'),
-            show: hasPermission('attendance.view') || hasPermission('attendance.edit'),
+            show:
+                hasPermission('attendance.view') ||
+                hasPermission('attendance.edit'),
             badge: null,
         },
         {
@@ -86,15 +85,6 @@ const navigationItems = computed(() => {
             icon: Users,
             active: isActive('/siswa'),
             show: hasPermission('students.manage'),
-            badge: null,
-        },
-        {
-            key: 'kelas-jurusan',
-            title: 'Kelas & Jurusan',
-            href: '/kelas-jurusan',
-            icon: GraduationCap,
-            active: isActive('/kelas-jurusan'),
-            show: hasPermission('classes.manage'),
             badge: null,
         },
 
@@ -130,6 +120,48 @@ const navigationItems = computed(() => {
 
     return items.filter((item) => item.show);
 });
+
+// Konfigurasi Sub-Menu Akademik & Kelas beserta Permission-nya masing-masing
+const akademikSubMenus = computed(() => [
+    {
+        title: 'Bidang Keahlian',
+        href: '/akademik/bidang-keahlian',
+        icon: BookOpen,
+        show: hasPermission('bidang-keahlian.manage'),
+    },
+    {
+        title: 'Program Keahlian',
+        href: '/akademik/program-keahlian',
+        icon: Layers,
+        show: hasPermission('program-keahlian.manage'),
+    },
+    {
+        title: 'Konsentrasi Keahlian',
+        href: '/akademik/konsentrasi-keahlian',
+        icon: GitBranch,
+        show: hasPermission('konsentrasi-keahlian.manage'),
+    },
+    {
+        title: 'Daftar Kelas / Rombel',
+        href: '/akademik/kelas',
+        icon: GraduationCap,
+        show: hasPermission('kelas.manage'),
+    },
+    {
+        title: 'Riwayat Kelas Siswa',
+        href: '/akademik/riwayat-kelas',
+        icon: History,
+        show: hasPermission('riwayat-kelas.manage'),
+    },
+]);
+
+// Cek apakah user memiliki hak akses minimal ke salah satu sub-menu akademik
+const showAkademikGroup = computed(() => {
+    return (
+        hasPermission('classes.manage') ||
+        akademikSubMenus.value.some((sub) => sub.show)
+    );
+});
 </script>
 
 <template>
@@ -151,32 +183,101 @@ const navigationItems = computed(() => {
         <SidebarContent class="px-2 py-2">
             <SidebarGroup>
                 <SidebarMenu class="space-y-1">
-                    <SidebarMenuItem v-for="item in navigationItems" :key="item.key">
-                        <SidebarMenuButton 
-                            :is-active="item.active" 
+                    <!-- Render Menu Utama Datar (Dasbor, Absensi, Siswa, dll) -->
+                    <SidebarMenuItem
+                        v-for="item in navigationItems"
+                        :key="item.key"
+                    >
+                        <SidebarMenuButton
+                            :is-active="item.active"
                             as-child
                             :tooltip="item.title"
-                            class="transition-all duration-200 group relative flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:shadow-sm"
+                            class="group relative flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:shadow-sm"
                         >
-                            <Link :href="item.href" class="flex w-full items-center justify-between">
+                            <Link
+                                :href="item.href"
+                                class="flex w-full items-center justify-between"
+                            >
                                 <div class="flex items-center gap-3">
-                                    <component 
-                                        :is="item.icon" 
-                                        class="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" 
+                                    <component
+                                        :is="item.icon"
+                                        class="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110"
                                     />
-                                    <span class="truncate">{{ item.title }}</span>
+                                    <span class="truncate">{{
+                                        item.title
+                                    }}</span>
                                 </div>
-                                
+
                                 <!-- Badge Status Jika Ada -->
-                                <span 
-                                    v-if="item.badge" 
-                                    class="ml-auto flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide transition-colors"
-                                    :class="item.badgeColor"
+                                <span
+                                    v-if="item.badge"
+                                    class="ml-auto flex items-center rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-600 transition-colors dark:text-emerald-400"
                                 >
                                     {{ item.badge }}
                                 </span>
                             </Link>
                         </SidebarMenuButton>
+                    </SidebarMenuItem>
+
+                    <!-- Dropdown Menu: Akademik & Kelas (Pembaruan dari Kelas & Jurusan) -->
+                    <SidebarMenuItem v-if="showAkademikGroup">
+                        <div class="space-y-1">
+                            <button
+                                @click="isAkademikOpen = !isAkademikOpen"
+                                class="group relative flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                                :class="{
+                                    'bg-sidebar-accent text-sidebar-accent-foreground':
+                                        isActive('/akademik'),
+                                }"
+                            >
+                                <div class="flex items-center gap-3">
+                                    <GraduationCap
+                                        class="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110"
+                                    />
+                                    <span class="truncate"
+                                        >Akademik & Kelas</span
+                                    >
+                                </div>
+                                <component
+                                    :is="
+                                        isAkademikOpen ? ChevronUp : ChevronDown
+                                    "
+                                    class="h-4 w-4 shrink-0 text-gray-500 transition-transform duration-200"
+                                />
+                            </button>
+
+                            <!-- Sub-Menu List -->
+                            <div
+                                v-show="isAkademikOpen"
+                                class="ml-4 space-y-1 border-l border-sidebar-border pt-1 pl-3"
+                            >
+                                <template
+                                    v-for="(sub, index) in akademikSubMenus"
+                                    :key="index"
+                                >
+                                    <SidebarMenuButton
+                                        v-if="sub.show"
+                                        :is-active="isActive(sub.href)"
+                                        as-child
+                                        :tooltip="sub.title"
+                                        class="group relative flex items-center rounded-md px-3 py-1.5 text-xs font-medium transition-all duration-200 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:shadow-sm"
+                                    >
+                                        <Link
+                                            :href="sub.href"
+                                            class="flex w-full items-center gap-2.5"
+                                        >
+                                            <component
+                                                :is="sub.icon"
+                                                class="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:scale-110"
+                                            />
+                                            <span class="truncate">{{
+                                                sub.title
+                                            }}</span>
+                                        </Link>
+                                    </SidebarMenuButton>
+                                </template>
+                            </div>
+                        </div>
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarGroup>

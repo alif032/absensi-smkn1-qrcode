@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers as Controllers;
+use App\Http\Controllers\Akademik as AkademikControllers;
 use Inertia\Inertia;
 
 /*
@@ -21,6 +22,14 @@ Route::get('/', function () {
     ]);
 });
 
+Route::prefix('pemindai')->name('pemindai.')->group(function () {
+    Route::get('/masuk', [Controllers\PemindaiController::class, 'indexMasuk'])->name('masuk');
+    Route::post('/masuk/proses', [Controllers\PemindaiController::class, 'prosesMasuk'])->name('masuk.proses');
+
+    Route::get('/pulang', [Controllers\PemindaiController::class, 'indexPulang'])->name('pulang');
+    Route::post('/pulang/proses', [Controllers\PemindaiController::class, 'prosesPulang'])->name('pulang.proses');
+});
+
 /*
 |--------------------------------------------------------------------------
 | 1. Redirect Pasca-Login (Berdasarkan ROLE Utama)
@@ -28,11 +37,6 @@ Route::get('/', function () {
 */
 Route::middleware('auth')->get('/dashboard', function () {
     $pengguna = auth()->user();
-
-    // Petugas Gerbang / Operator -> Langsung ke Kamera Pemindai
-    if ($pengguna->hasRole('operator')) {
-        return redirect()->route('pemindai.index');
-    }
 
     // Dasbor Utama (Superadmin, Admin ICT, Kesiswaan, BK)
     if ($pengguna->hasAnyRole(['superadmin', 'admin_ict', 'kesiswaan', 'bk'])) {
@@ -61,21 +65,15 @@ Route::middleware([
         Route::get('/', [Controllers\DasborController::class, 'index'])->name('index');
     });
 
-    // --- PEMINDAI GERBANG ---
-    Route::middleware('permission:scan.operate')->prefix('pemindai')->name('pemindai.')->group(function () {
-        Route::get('/', [Controllers\PemindaiController::class, 'index'])->name('index');
-        Route::post('/proses', [Controllers\PemindaiController::class, 'prosesBarcode'])->name('proses');
-    });
-
     // --- MANAJEMEN PRESENSI & LOG ---
     Route::middleware('permission:attendance.view')->prefix('absensi')->name('absensi.')->group(function () {
         Route::get('/', [Controllers\AbsensiController::class, 'index'])->name('index');
         Route::post('/ambil-data', [Controllers\AbsensiController::class, 'getData'])->name('ambil-data');
         Route::get('/export-excel', [Controllers\AbsensiController::class, 'exportExcel'])->name('export-excel');
-        
+
         // Agar wali kelas bisa mengubah status absensi siswa di kelasnya, kita beri permission khusus "attendance.edit"
         Route::post('/perbarui-status', [Controllers\AbsensiController::class, 'updateStatusManual'])->middleware('permission:attendance.edit')->name('perbarui-status');
-        });
+    });
 
     // --- CATATAN TIDAK ABSEN PULANG (EVALUASI OTOMATIS & MANUAL) ---
     Route::middleware('permission:checkout_violation.view')->prefix('catatan-pulang')->name('catatan-pulang.')->group(function () {
@@ -93,12 +91,46 @@ Route::middleware([
         Route::get('/export-excel', [Controllers\SiswaController::class, 'exportExcel'])->name('export-excel');
     });
 
-    // --- DATA MASTER KELAS & JURUSAN ---
-    Route::middleware('permission:classes.manage')->prefix('kelas-jurusan')->name('kelas-jurusan.')->group(function () {
-        Route::get('/', [Controllers\KelasJurusanController::class, 'index'])->name('index');
-        Route::post('/jurusan', [Controllers\KelasJurusanController::class, 'saveJurusan'])->name('simpan-jurusan');
-        Route::post('/kelas', [Controllers\KelasJurusanController::class, 'saveKelas'])->name('simpan-kelas');
-        Route::delete('/kelas/{id}', [Controllers\KelasJurusanController::class, 'deleteKelas'])->name('hapus-kelas');
+    // --- AKADEMIK & KELAS (Dropdown Menu & CRUD Lengkap dengan Permission Terpisah) ---
+    Route::middleware('permission:classes.manage')->prefix('akademik')->name('akademik.')->group(function () {
+
+        // 1. Bidang Keahlian
+        Route::middleware('permission:bidang-keahlian.manage')->group(function () {
+            Route::get('/bidang-keahlian', [Controllers\Akademik\BidangKeahlianController::class, 'index'])->name('bidang.index');
+            Route::post('/bidang-keahlian', [Controllers\Akademik\BidangKeahlianController::class, 'store'])->name('bidang.store');
+            Route::put('/bidang-keahlian/{id}', [Controllers\Akademik\BidangKeahlianController::class, 'update'])->name('bidang.update');
+            Route::delete('/bidang-keahlian/{id}', [Controllers\Akademik\BidangKeahlianController::class, 'destroy'])->name('bidang.destroy');
+        });
+
+        // 2. Program Keahlian
+        Route::middleware('permission:program-keahlian.manage')->group(function () {
+            Route::get('/program-keahlian', [Controllers\Akademik\ProgramKeahlianController::class, 'index'])->name('program.index');
+            Route::post('/program-keahlian', [Controllers\Akademik\ProgramKeahlianController::class, 'store'])->name('program.store');
+            Route::put('/program-keahlian/{id}', [Controllers\Akademik\ProgramKeahlianController::class, 'update'])->name('program.update');
+            Route::delete('/program-keahlian/{id}', [Controllers\Akademik\ProgramKeahlianController::class, 'destroy'])->name('program.destroy');
+        });
+
+        // 3. Konsentrasi Keahlian
+        Route::middleware('permission:konsentrasi-keahlian.manage')->group(function () {
+            Route::get('/konsentrasi-keahlian', [Controllers\Akademik\KonsentrasiKeahlianController::class, 'index'])->name('konsentrasi.index');
+            Route::post('/konsentrasi-keahlian', [Controllers\Akademik\KonsentrasiKeahlianController::class, 'store'])->name('konsentrasi.store');
+            Route::put('/konsentrasi-keahlian/{id}', [Controllers\Akademik\KonsentrasiKeahlianController::class, 'update'])->name('konsentrasi.update');
+            Route::delete('/konsentrasi-keahlian/{id}', [Controllers\Akademik\KonsentrasiKeahlianController::class, 'destroy'])->name('konsentrasi.destroy');
+        });
+
+        // 4. Daftar Kelas / Rombel
+        Route::middleware('permission:kelas.manage')->group(function () {
+            Route::get('/kelas', [Controllers\Akademik\KelasController::class, 'index'])->name('kelas.index');
+            Route::post('/kelas', [Controllers\Akademik\KelasController::class, 'store'])->name('kelas.store');
+            Route::put('/kelas/{id}', [Controllers\Akademik\KelasController::class, 'update'])->name('kelas.update');
+            Route::delete('/kelas/{id}', [Controllers\Akademik\KelasController::class, 'destroy'])->name('kelas.destroy');
+        });
+
+        // 5. Riwayat Kelas Siswa & Kenaikan Kelas
+        Route::middleware('permission:riwayat-kelas.manage')->group(function () {
+            Route::get('/riwayat-kelas', [Controllers\Akademik\RiwayatKelasController::class, 'index'])->name('riwayat.index');
+            Route::post('/riwayat-kelas/proses', [Controllers\Akademik\RiwayatKelasController::class, 'prosesKenaikan'])->name('riwayat.proses');
+        });
     });
 
     // --- KELOLA USER & ROLE ---

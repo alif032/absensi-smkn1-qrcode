@@ -10,14 +10,13 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('penanganan_bks', function (Blueprint $table) {
+        Schema::create('rekap_pelanggarans', function (Blueprint $table) {
             $table->id();
             $table->foreignId('siswa_id')->constrained('siswas')->cascadeOnDelete();
-            $table->foreignId('guru_bk_id')->constrained('users');
-            $table->date('tanggal_sesi');
-            $table->text('keluhan_masalah');
-            $table->text('solusi_tindak_lanjut');
-            $table->enum('status_kasus', ['proses', 'selesai', 'sp1', 'sp2', 'sp3'])->default('proses');
+            $table->foreignId('absensi_id')->nullable()->constrained('absensis')->nullOnDelete();
+            $table->string('jenis_pelanggaran'); // Contoh: Tidak Absen Pulang, Terlambat, Alpa 3x
+            $table->integer('poin')->default(0);
+            $table->text('catatan')->nullable();
             $table->timestamps();
         });
     }
@@ -27,6 +26,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('penanganan_bks');
+        Schema::dropIfExists('rekap_pelanggarans');
     }
 };

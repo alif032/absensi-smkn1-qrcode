@@ -23,16 +23,17 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import type { BreadcrumbItem } from '@/types';
 
+interface KonsentrasiKeahlian {
+    id: number;
+    kode: string;
+    nama: string;
+}
+
 interface Kelas {
     id: number;
     tingkat: string;
     nama: string;
-}
-
-interface Jurusan {
-    id: number;
-    kode: string;
-    nama: string;
+    konsentrasi_keahlian?: KonsentrasiKeahlian;
 }
 
 interface Siswa {
@@ -40,7 +41,6 @@ interface Siswa {
     nisn: string;
     nama: string;
     kelas?: Kelas;
-    jurusan?: Jurusan;
 }
 
 interface Absensi {
@@ -374,7 +374,7 @@ const formatWaktu = (datetime?: string | null) => {
                                         {{ item.siswa?.kelas?.nama || '-' }}
                                     </div>
                                     <div class="text-xs text-muted-foreground">
-                                        {{ item.siswa?.jurusan?.kode || '-' }}
+                                        {{ item.siswa?.kelas?.konsentrasi_keahlian?.kode || item.siswa?.kelas?.konsentrasi_keahlian?.nama || '-' }}
                                     </div>
                                 </td>
 

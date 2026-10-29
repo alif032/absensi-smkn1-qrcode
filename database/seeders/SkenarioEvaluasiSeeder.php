@@ -3,8 +3,10 @@
 namespace Database\Seeders;
 
 use App\Models\Absensi;
-use App\Models\Jurusan;
+use App\Models\BidangKeahlian;
 use App\Models\Kelas;
+use App\Models\KonsentrasiKeahlian;
+use App\Models\ProgramKeahlian;
 use App\Models\RekapPelanggaran;
 use App\Models\Siswa;
 use App\Models\User;
@@ -19,28 +21,41 @@ class SkenarioEvaluasiSeeder extends Seeder
         if (app()->isProduction()) {
             return;
         }
-        
+
         DB::transaction(function () {
             $hariIni = Carbon::today();
 
-            // 1. Buat 1 Jurusan & 1 Kelas Dummy
-            $jurusan = Jurusan::firstOrCreate(
-                ['kode' => 'RPL'],
-                ['nama' => 'Rekayasa Perangkat Lunak']
-            );
+            // 1. Buat Hierarki Akademik Baru (Bidang -> Program -> Konsentrasi -> Kelas)
+            $bidang = BidangKeahlian::firstOrCreate([
+                'nama' => 'Teknologi Informasi',
+            ]);
 
-            $kelas = Kelas::firstOrCreate(
+            $program = ProgramKeahlian::firstOrCreate(
+                ['kode' => 'PPLG'],
                 [
-                    'jurusan_id' => $jurusan->id,
-                    'tingkat'    => 'XII',
-                    'nama'       => 'XII RPL 1',
+                    'bidang_keahlian_id' => $bidang->id,
+                    'nama'               => 'Pengembangan Perangkat Lunak dan Gim',
                 ]
             );
+
+            $konsentrasi = KonsentrasiKeahlian::firstOrCreate(
+                ['kode' => 'RPL'],
+                [
+                    'program_keahlian_id' => $program->id,
+                    'nama'                => 'Rekayasa Perangkat Lunak',
+                ]
+            );
+
+            $kelas = Kelas::firstOrCreate([
+                'konsentrasi_keahlian_id' => $konsentrasi->id,
+                'tingkat'                 => 'XII',
+                'nama'                    => 'XII RPL 1',
+            ]);
 
             // Ambil akun Wali Kelas dari seeder bawaan untuk simulasi otorisasi Siswa C
             $waliKelas = User::where('email', 'wali.kelas@smkn1.sch.id')->first();
 
-            // 2. Buat 4 Siswa Dummy (barcode_code = NISN)
+            // 2. Buat 4 Siswa Dummy Sesuai Skema Tabel `siswas` Baru
             $daftarSiswa = [
                 'A' => [
                     'nisn'          => '0011223301',
@@ -75,17 +90,18 @@ class SkenarioEvaluasiSeeder extends Seeder
                     ['nisn' => $item['nisn']],
                     [
                         'kelas_id'      => $kelas->id,
-                        'jurusan_id'    => $jurusan->id,
                         'nis'           => $item['nis'],
-                        'barcode_code'  => $item['nisn'],
                         'nama'          => $item['nama'],
                         'jenis_kelamin' => $item['jenis_kelamin'],
+                        'tempat_lahir'  => 'Karawang',
+                        'tanggal_lahir' => '2008-05-10',
+                        'agama'         => 'Islam',
                         'no_hp_ortu'    => '081234567890',
                         'status'        => 'aktif',
                     ]
                 );
 
-                // Bersihkan data absensi & pelanggaran hari ini untuk siswa dummy ini agar simulasi selalu bersih
+                // Bersihkan data absensi & pelanggaran hari ini agar simulasi selalu bersih
                 RekapPelanggaran::where('siswa_id', $siswa->id)->delete();
                 Absensi::where('siswa_id', $siswa->id)
                     ->whereDate('waktu_masuk', $hariIni)
