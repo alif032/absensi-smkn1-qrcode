@@ -23,11 +23,17 @@ Route::get('/', function () {
 });
 
 Route::prefix('pemindai')->name('pemindai.')->group(function () {
+    Route::redirect('/', '/pemindai/masuk')->name('index');
+
     Route::get('/masuk', [Controllers\PemindaiController::class, 'indexMasuk'])->name('masuk');
-    Route::post('/masuk/proses', [Controllers\PemindaiController::class, 'prosesMasuk'])->name('masuk.proses');
+    Route::post('/masuk/proses', [Controllers\PemindaiController::class, 'prosesMasuk'])
+        ->middleware('throttle:240,1')
+        ->name('masuk.proses');
 
     Route::get('/pulang', [Controllers\PemindaiController::class, 'indexPulang'])->name('pulang');
-    Route::post('/pulang/proses', [Controllers\PemindaiController::class, 'prosesPulang'])->name('pulang.proses');
+    Route::post('/pulang/proses', [Controllers\PemindaiController::class, 'prosesPulang'])
+        ->middleware('throttle:240,1')
+        ->name('pulang.proses');
 });
 
 /*

@@ -8,4 +8,5 @@ interface JamOperasionalRepositoryInterface
 {
     public function getPengaturan(): JamOperasional;
     public function updatePengaturan(array $data): bool;
+    public function getJamEvaluasi(): string;
 }

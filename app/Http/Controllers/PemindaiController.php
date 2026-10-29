@@ -29,14 +29,20 @@ class PemindaiController extends Controller
         $result = $this->absensiRepo->catatBarcodeMasuk(trim($request->barcode_code));
         $statistik = $this->absensiRepo->getStatistikHariIni();
 
-        return Inertia::render('Pemindai/Masuk', [
+        $payload = [
             'statistikHariIni' => $statistik,
             'lastScanResult'   => [
                 'success' => $result['success'] ?? false,
                 'message' => $result['message'] ?? 'Proses selesai.',
                 'data'    => $result['data'] ?? null,
             ],
-        ]);
+        ];
+
+        if ($request->wantsJson()) {
+            return response()->json($payload);
+        }
+
+        return Inertia::render('Pemindai/Masuk', $payload);
     }
 
     public function indexPulang()
@@ -56,14 +62,20 @@ class PemindaiController extends Controller
         $result = $this->absensiRepo->catatBarcodePulang(trim($request->barcode_code));
         $statistik = $this->absensiRepo->getStatistikHariIni();
 
-        return Inertia::render('Pemindai/Pulang', [
+        $payload = [
             'statistikHariIni' => $statistik,
             'lastScanResult'   => [
                 'success' => $result['success'] ?? false,
                 'message' => $result['message'] ?? 'Proses selesai.',
                 'data'    => $result['data'] ?? null,
             ],
-        ]);
+        ];
+
+        if ($request->wantsJson()) {
+            return response()->json($payload);
+        }
+
+        return Inertia::render('Pemindai/Pulang', $payload);
     }
 
     public function getStatistik()

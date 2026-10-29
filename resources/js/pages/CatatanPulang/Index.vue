@@ -191,25 +191,25 @@ const formatWaktu = (datetime?: string | null) => {
 <template>
     <Head title="Catatan Tidak Absen Pulang" />
 
-    <div class="p-6 max-w-7xl mx-auto space-y-6">
+    <div class="p-4 sm:p-6 max-w-7xl mx-auto space-y-5 sm:space-y-6">
         <!-- Header & Action Evaluasi Manual -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
             <div>
-                <h1 class="text-2xl font-bold tracking-tight text-foreground">
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
                     Catatan Siswa Tidak Absen Pulang
                 </h1>
-                <p class="mt-1 text-sm text-muted-foreground">
+                <p class="mt-1 text-xs sm:text-sm text-muted-foreground">
                     Daftar siswa yang tercatat hadir pagi namun tidak melakukan scan pulang hingga batas jam operasional berakhir.
                 </p>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 w-full sm:w-auto">
                 <Button
                     type="button"
                     variant="default"
                     :disabled="formEvaluasi.processing"
                     @click="jalankanEvaluasiManual"
-                    class="cursor-pointer"
+                    class="w-full sm:w-auto cursor-pointer justify-center"
                 >
                     <Spinner v-if="formEvaluasi.processing" />
                     <Play v-else class="size-4" />
@@ -225,9 +225,9 @@ const formatWaktu = (datetime?: string | null) => {
         </div>
 
         <!-- Ringkasan Info Banner -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
             <Card class="py-4">
-                <CardContent class="flex items-center justify-between px-5">
+                <CardContent class="flex items-center justify-between px-4 sm:px-5">
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                             Total Catatan Terfilter
@@ -244,13 +244,13 @@ const formatWaktu = (datetime?: string | null) => {
             </Card>
 
             <Card class="py-4 md:col-span-2">
-                <CardContent class="flex items-start gap-3 px-5">
+                <CardContent class="flex items-start gap-3 px-4 sm:px-5">
                     <div class="rounded-xl bg-indigo-500/10 p-3 text-indigo-600 dark:text-indigo-400 shrink-0">
                         <Clock class="size-5" />
                     </div>
                     <div class="text-xs text-muted-foreground leading-relaxed">
                         <p class="font-semibold text-foreground text-sm">
-                            Jadwal Evaluasi Otomatis: Setiap Hari Pukul 22:00 WIB
+                            Jadwal Evaluasi Otomatis Aktif (Dapat Diatur di Pengaturan Jam)
                         </p>
                         <p class="mt-0.5">
                             Sistem secara otomatis memeriksa daftar presensi setiap malam (kecuali Sabtu, Minggu, dan hari libur). Siswa yang sudah diberi izin/sakit oleh Wali Kelas atau tercatat izin pulang awal tidak akan dimasukkan ke daftar ini.
@@ -260,11 +260,11 @@ const formatWaktu = (datetime?: string | null) => {
             </Card>
         </div>
 
-        <!-- Filter Card -->
+        <!-- Filter Card Responsif -->
         <Card class="py-4">
-            <CardContent class="px-5">
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-                    <div class="sm:col-span-4 relative">
+            <CardContent class="px-4 sm:px-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+                    <div class="sm:col-span-2 lg:col-span-4 relative">
                         <Input
                             v-model="search"
                             type="text"
@@ -273,7 +273,7 @@ const formatWaktu = (datetime?: string | null) => {
                         />
                     </div>
 
-                    <div class="sm:col-span-3">
+                    <div class="lg:col-span-3">
                         <Input
                             v-model="selectedTanggal"
                             type="date"
@@ -281,7 +281,7 @@ const formatWaktu = (datetime?: string | null) => {
                         />
                     </div>
 
-                    <div class="sm:col-span-3">
+                    <div class="lg:col-span-3">
                         <select
                             v-model="selectedKelas"
                             @change="applyFilters"
@@ -301,7 +301,7 @@ const formatWaktu = (datetime?: string | null) => {
                         </select>
                     </div>
 
-                    <div class="sm:col-span-2 flex items-center gap-2">
+                    <div class="sm:col-span-2 lg:col-span-2 flex items-center gap-2">
                         <Button
                             type="button"
                             variant="default"
@@ -316,7 +316,7 @@ const formatWaktu = (datetime?: string | null) => {
                             variant="outline"
                             size="icon"
                             title="Reset Filter"
-                            class="cursor-pointer"
+                            class="cursor-pointer shrink-0"
                             @click="resetFilters"
                         >
                             <RotateCcw class="size-4" />
@@ -326,23 +326,83 @@ const formatWaktu = (datetime?: string | null) => {
             </CardContent>
         </Card>
 
-        <!-- Tabel Data Catatan -->
+        <!-- Data Container (Mobile Card View & Desktop Table View) -->
         <Card class="overflow-hidden py-0">
-            <CardHeader class="border-b px-6 py-4">
+            <CardHeader class="border-b px-4 sm:px-6 py-4">
                 <CardTitle class="text-base">Daftar Rekapitulasi Siswa Tidak Absen Pulang</CardTitle>
-                <CardDescription>
+                <CardDescription class="text-xs sm:text-sm">
                     Menampilkan identitas siswa, kelas, jam masuk pagi, dan rincian catatan evaluasi sistem.
                 </CardDescription>
             </CardHeader>
 
             <CardContent class="p-0">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
+                <!-- 1. Tampilan Mobile (Layar Kecil < 768px) -->
+                <div class="divide-y divide-border md:hidden">
+                    <div
+                        v-for="item in catatanList?.data"
+                        :key="`mobile-${item.id}`"
+                        class="p-4 space-y-3 hover:bg-muted/20 transition-colors"
+                    >
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="font-bold text-foreground text-sm">
+                                    {{ item.siswa?.nama || '-' }}
+                                </div>
+                                <div class="text-xs font-mono text-muted-foreground">
+                                    NISN: {{ item.siswa?.nisn || '-' }}
+                                </div>
+                            </div>
+                            <Badge
+                                :variant="
+                                    item.absensi?.status === 'terlambat'
+                                        ? 'destructive'
+                                        : 'secondary'
+                                "
+                                class="capitalize text-[10px] shrink-0"
+                            >
+                                {{ item.absensi?.status || 'hadir' }} ({{ formatWaktu(item.absensi?.waktu_masuk) }})
+                            </Badge>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                            <span class="font-medium text-foreground">
+                                Kelas: {{ item.siswa?.kelas?.nama || '-' }}
+                                <span v-if="item.siswa?.kelas?.konsentrasi_keahlian" class="text-muted-foreground">
+                                    ({{ item.siswa.kelas.konsentrasi_keahlian.kode || item.siswa.kelas.konsentrasi_keahlian.nama }})
+                                </span>
+                            </span>
+                            <span class="inline-flex items-center gap-1">
+                                <Calendar class="size-3.5" />
+                                {{ formatTanggal(item.absensi?.waktu_masuk || item.created_at) }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-start gap-2 rounded-lg border border-rose-500/20 bg-rose-500/5 p-2.5 text-xs text-foreground">
+                            <ShieldAlert class="size-4 text-rose-500 shrink-0 mt-0.5" />
+                            <span class="leading-relaxed">
+                                {{ item.catatan || 'Tidak melakukan presensi pulang.' }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div v-if="!catatanList?.data?.length" class="px-4 py-10 text-center text-muted-foreground">
+                        <div class="flex flex-col items-center justify-center gap-2">
+                            <AlertTriangle class="size-8 opacity-40" />
+                            <p class="text-xs font-medium">
+                                Belum ada catatan siswa yang tidak absen pulang pada filter ini.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Tampilan Tablet & Desktop (Layar >= 768px dengan overflow-x-auto) -->
+                <div class="hidden md:block w-full overflow-x-auto">
+                    <table class="w-full min-w-[720px] text-left text-sm">
                         <thead class="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground border-b">
                             <tr>
                                 <th class="px-6 py-3.5 font-semibold">Tanggal</th>
                                 <th class="px-6 py-3.5 font-semibold">Identitas Siswa</th>
-                                <th class="px-6 py-3.5 font-semibold">Kelas & Jurusan</th>
+                                <th class="px-6 py-3.5 font-semibold">Kelas & Konsentrasi</th>
                                 <th class="px-6 py-3.5 font-semibold">Absen Pagi</th>
                                 <th class="px-6 py-3.5 font-semibold">Catatan Sistem</th>
                             </tr>
@@ -420,15 +480,15 @@ const formatWaktu = (datetime?: string | null) => {
                     </table>
                 </div>
 
-                <!-- Pagination -->
+                <!-- Pagination Responsif -->
                 <div
                     v-if="catatanList?.links && catatanList.links.length > 3"
-                    class="flex flex-col sm:flex-row items-center justify-between gap-4 border-t px-6 py-4 text-xs text-muted-foreground"
+                    class="flex flex-col sm:flex-row items-center justify-between gap-3 border-t px-4 sm:px-6 py-4 text-xs text-muted-foreground"
                 >
-                    <div>
+                    <div class="text-center sm:text-left">
                         Menampilkan {{ catatanList.from || 0 }} - {{ catatanList.to || 0 }} dari {{ catatanList.total }} catatan
                     </div>
-                    <div class="flex flex-wrap gap-1">
+                    <div class="flex flex-wrap justify-center gap-1">
                         <Button
                             v-for="(link, idx) in catatanList.links"
                             :key="idx"

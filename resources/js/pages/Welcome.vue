@@ -84,9 +84,21 @@ defineProps<{
           <p class="text-base sm:text-lg text-blue-100 font-normal leading-relaxed max-w-xl">
             Sistem informasi pencatatan dan pengelolaan kehadiran siswa berbasis web. Menggabungkan pemindaian barcode cepat di gerbang dengan sistem rekapitulasi presensi otomatis.
           </p>
-          <div class="flex items-center gap-4 pt-2">
-            <a href="#about" class="px-7 py-3.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-sm shadow-xl shadow-emerald-500/25 transition-all duration-200 hover:-translate-y-0.5">
-              Pelajari Selengkapnya
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <Link
+              href="/pemindai/masuk"
+              class="px-6 py-3.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-sm shadow-xl shadow-emerald-500/25 transition-all duration-200 hover:-translate-y-0.5"
+            >
+              Buka Pemindai Masuk
+            </Link>
+            <Link
+              href="/pemindai/pulang"
+              class="px-6 py-3.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 backdrop-blur-md text-white font-bold text-sm transition-all duration-200 hover:-translate-y-0.5"
+            >
+              Buka Pemindai Pulang
+            </Link>
+            <a href="#about" class="px-5 py-3.5 rounded-xl text-blue-100 hover:text-white font-semibold text-sm transition">
+              Pelajari Selengkapnya &darr;
             </a>
           </div>
         </div>

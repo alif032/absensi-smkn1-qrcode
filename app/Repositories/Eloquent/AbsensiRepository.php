@@ -244,17 +244,29 @@ class AbsensiRepository implements AbsensiRepositoryInterface
     public function getStatistikHariIni(): array
     {
         $hariIni = Carbon::today();
-        $absensiHariIni = Absensi::whereDate('waktu_masuk', $hariIni)->get();
+
+        $stat = Absensi::whereDate('waktu_masuk', $hariIni)
+            ->selectRaw("
+                COUNT(*) as total_masuk,
+                SUM(CASE WHEN status = 'hadir' THEN 1 ELSE 0 END) as hadir_tepat_waktu,
+                SUM(CASE WHEN status = 'terlambat' THEN 1 ELSE 0 END) as terlambat,
+                SUM(CASE WHEN status = 'izin' THEN 1 ELSE 0 END) as izin,
+                SUM(CASE WHEN status = 'sakit' THEN 1 ELSE 0 END) as sakit,
+                SUM(CASE WHEN status = 'alpa' THEN 1 ELSE 0 END) as alpa,
+                SUM(CASE WHEN waktu_pulang IS NOT NULL THEN 1 ELSE 0 END) as sudah_pulang,
+                SUM(CASE WHEN waktu_pulang IS NULL THEN 1 ELSE 0 END) as belum_pulang
+            ")
+            ->first();
 
         return [
-            'total_masuk' => $absensiHariIni->count(),
-            'hadir_tepat_waktu' => $absensiHariIni->where('status', 'hadir')->count(),
-            'terlambat' => $absensiHariIni->where('status', 'terlambat')->count(),
-            'izin' => $absensiHariIni->where('status', 'izin')->count(),
-            'sakit' => $absensiHariIni->where('status', 'sakit')->count(),
-            'alpa' => $absensiHariIni->where('status', 'alpa')->count(),
-            'sudah_pulang' => $absensiHariIni->whereNotNull('waktu_pulang')->count(),
-            'belum_pulang' => $absensiHariIni->whereNull('waktu_pulang')->count(),
+            'total_masuk' => (int) ($stat->total_masuk ?? 0),
+            'hadir_tepat_waktu' => (int) ($stat->hadir_tepat_waktu ?? 0),
+            'terlambat' => (int) ($stat->terlambat ?? 0),
+            'izin' => (int) ($stat->izin ?? 0),
+            'sakit' => (int) ($stat->sakit ?? 0),
+            'alpa' => (int) ($stat->alpa ?? 0),
+            'sudah_pulang' => (int) ($stat->sudah_pulang ?? 0),
+            'belum_pulang' => (int) ($stat->belum_pulang ?? 0),
         ];
     }
 

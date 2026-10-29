@@ -11,6 +11,7 @@ class JamOperasional extends Model
         'jam_masuk', 
         'jam_pulang', 
         'jam_batas_pulang',
+        'jam_evaluasi',
         'toleransi_terlambat_menit', 
         'is_libur'
     ];

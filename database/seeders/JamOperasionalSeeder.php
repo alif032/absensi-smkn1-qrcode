@@ -16,6 +16,7 @@ class JamOperasionalSeeder extends Seeder
                 'jam_masuk' => '06:30:00',
                 'jam_pulang' => '15:00:00',
                 'jam_batas_pulang' => '18:00:00',
+                'jam_evaluasi' => '22:00:00',
                 'toleransi_terlambat_menit' => 0,
                 'is_libur' => false,
             ]
