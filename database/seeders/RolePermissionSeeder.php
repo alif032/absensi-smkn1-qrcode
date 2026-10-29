@@ -36,6 +36,7 @@ class RolePermissionSeeder extends Seeder
             'kelas.manage', // Kelola kelas / rombel
             'tahun-ajaran.manage', // Kelola tahun ajaran
             'riwayat-kelas.manage', // Kelola riwayat kelas siswa
+            'pegawai.manage', // Kelola data master pegawai & penugasan jabatan
         ];
 
         foreach ($permissions as $permission) {
@@ -58,6 +59,13 @@ class RolePermissionSeeder extends Seeder
             'checkout_violation.view',
             'students.manage',
             'classes.manage',
+            'bidang-keahlian.manage',
+            'program-keahlian.manage',
+            'konsentrasi-keahlian.manage',
+            'kelas.manage',
+            'tahun-ajaran.manage',
+            'riwayat-kelas.manage',
+            'pegawai.manage',
             'users.manage',
             'roles.manage',
             'settings.manage',
@@ -92,6 +100,23 @@ class RolePermissionSeeder extends Seeder
             'monitoring.view',
             'attendance.view',
             'attendance.edit',
+            'checkout_violation.view',
+        ]);
+
+        // Role: Ketua Program Keahlian (Kaprog - Melihat Seluruh Kelas & Siswa di Program Keahliannya)
+        $roleKaprog = Role::firstOrCreate(['name' => 'kaprog']);
+        $roleKaprog->syncPermissions([
+            'monitoring.view',
+            'attendance.view',
+            'checkout_violation.view',
+        ]);
+
+        // Role: Ketua Konsentrasi Keahlian (Melihat Seluruh Kelas & Siswa di Konsentrasi Keahliannya)
+        $roleKetuaKonsentrasi = Role::firstOrCreate(['name' => 'ketua_konsentrasi']);
+        $roleKetuaKonsentrasi->syncPermissions([
+            'monitoring.view',
+            'attendance.view',
+            'checkout_violation.view',
         ]);
 
         // ----------------------------------------------------------------------

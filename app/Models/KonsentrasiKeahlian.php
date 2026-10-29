@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class KonsentrasiKeahlian extends Model
 {
-    protected $fillable = ['kode', 'nama', 'program_keahlian_id'];
+    protected $fillable = ['kode', 'nama', 'program_keahlian_id', 'ketua_id'];
 
     public function programKeahlian()
     {
@@ -15,5 +15,10 @@ class KonsentrasiKeahlian extends Model
     public function kelas()
     {
         return $this->hasMany(Kelas::class, 'konsentrasi_keahlian_id');
+    }
+
+    public function ketua()
+    {
+        return $this->belongsTo(Pegawai::class, 'ketua_id');
     }
 }

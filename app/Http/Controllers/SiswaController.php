@@ -22,10 +22,19 @@ class SiswaController extends Controller
 
     public function index(Request $request)
     {
+        $filters = [
+            'search'   => $request->input('search', ''),
+            'kelas_id' => $request->input('kelas_id', ''),
+            'status'   => $request->input('status', 'aktif'),
+        ];
+
         return Inertia::render('Siswa/Index', [
-            'siswaList' => $this->siswaRepo->getPaginated($request->all()),
-            'filters' => $request->only(['search', 'kelas_id']),
-            'kelases' => Kelas::select('id', 'nama', 'tingkat')->get(),
+            'siswaList' => $this->siswaRepo->getPaginated($filters),
+            'filters' => $filters,
+            'kelases' => Kelas::select('id', 'nama', 'tingkat')
+                ->orderByRaw("CASE tingkat WHEN 'X' THEN 1 WHEN 'XI' THEN 2 WHEN 'XII' THEN 3 ELSE 4 END")
+                ->orderBy('nama')
+                ->get(),
             'konsentrasiKeahlians' => KonsentrasiKeahlian::select('id', 'nama', 'kode')->get(),
         ]);
     }
@@ -74,7 +83,30 @@ class SiswaController extends Controller
 
         $this->siswaRepo->update($id, $validated);
 
-        return back()->with('success', 'Data siswa berhasil diperbarui.');
+        return redirect()->back()->with('success', 'Data siswa berhasil diperbarui.');
+    }
+
+    /**
+     * Inline Quick-Edit khusus untuk melengkapi/mengubah Nomor HP Orang Tua/Wali tanpa membuka modal penuh.
+     */
+    public function updateKontakOrtu(Request $request, int $id)
+    {
+        $validated = $request->validate([
+            'no_hp_ortu' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s]*$/'],
+        ], [
+            'no_hp_ortu.regex' => 'Nomor HP hanya boleh berisi angka, spasi, atau tanda +.',
+        ]);
+
+        $cleanPhone = isset($validated['no_hp_ortu'])
+            ? preg_replace('/[^0-9+]/', '', trim($validated['no_hp_ortu']))
+            : null;
+
+        $siswa = \App\Models\Siswa::findOrFail($id);
+        $siswa->update([
+            'no_hp_ortu' => $cleanPhone !== '' ? $cleanPhone : null,
+        ]);
+
+        return redirect()->back()->with('success', "Nomor HP Orang Tua untuk {$siswa->nama} berhasil disimpan.");
     }
 
     public function destroy(int $id)

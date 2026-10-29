@@ -40,26 +40,37 @@ interface PaginatedAbsensi {
 interface Filters {
     search?: string
     status?: string
+    kelas_id?: string
+}
+
+interface KelasOption {
+    id: number
+    nama: string
+    tingkat: string
 }
 
 const props = defineProps<{
     absensiList?: PaginatedAbsensi
+    kelases?: KelasOption[]
     filters?: Filters
 }>()
 
 // Sync local filter states dengan props dari Controller
 const search = ref(props.filters?.search || '')
 const selectedStatus = ref(props.filters?.status || '')
+const selectedKelas = ref(props.filters?.kelas_id || '')
 
 watch(() => props.filters, (newFilters) => {
     search.value = newFilters?.search || ''
     selectedStatus.value = newFilters?.status || ''
+    selectedKelas.value = newFilters?.kelas_id || ''
 }, { deep: true })
 
 const handleFilter = () => {
     const query: Record<string, string> = {}
     if (search.value.trim()) query.search = search.value.trim()
     if (selectedStatus.value) query.status = selectedStatus.value
+    if (selectedKelas.value) query.kelas_id = selectedKelas.value
 
     // Menggunakan URL string langsung tanpa Ziggy
     router.get('/absensi', query, { 
@@ -178,6 +189,17 @@ const getStatusBadgeClass = (status?: string | null) => {
                     placeholder="Cari NISN atau Nama..." 
                     class="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 />
+                <select 
+                    v-if="kelases && kelases.length > 0"
+                    v-model="selectedKelas" 
+                    @change="handleFilter" 
+                    class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                >
+                    <option value="">Semua Kelas ({{ kelases.length }})</option>
+                    <option v-for="k in kelases" :key="k.id" :value="String(k.id)">
+                        {{ k.nama }}
+                    </option>
+                </select>
                 <select 
                     v-model="selectedStatus" 
                     @change="handleFilter" 

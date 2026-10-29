@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Kelas;
 use App\Repositories\Contracts\AbsensiRepositoryInterface;
 use App\Exports\AbsensiExport;
+use App\Support\AcademicScope;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Maatwebsite\Excel\Facades\Excel;
@@ -18,9 +20,16 @@ class AbsensiController extends Controller
 
     public function index(Request $request)
     {
+        $kelasQuery = Kelas::select('id', 'nama', 'tingkat')
+            ->orderByRaw("CASE tingkat WHEN 'X' THEN 1 WHEN 'XI' THEN 2 WHEN 'XII' THEN 3 ELSE 4 END")
+            ->orderBy('nama');
+
+        AcademicScope::applyToKelas($kelasQuery);
+
         return Inertia::render('Absensi/Index', [
             'absensiList' => $this->absensiRepo->getAbsensiHariIni($request->all()),
-            'filters' => $request->only(['search', 'status']),
+            'kelases' => $kelasQuery->get(),
+            'filters' => $request->only(['search', 'status', 'kelas_id']),
         ]);
     }
 

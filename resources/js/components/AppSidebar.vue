@@ -20,6 +20,7 @@ import {
     Layers,
     GitBranch,
     History,
+    FileSpreadsheet,
 } from 'lucide-vue-next';
 import {
     Sidebar,
@@ -87,6 +88,15 @@ const navigationItems = computed(() => {
             show: hasPermission('students.manage'),
             badge: null,
         },
+        {
+            key: 'master-impor',
+            title: 'Impor Data Master',
+            href: '/master-impor',
+            icon: FileSpreadsheet,
+            active: isActive('/master-impor'),
+            show: hasPermission('students.manage'),
+            badge: 'Baru',
+        },
 
         // --- Pengaturan Sistem & Akses ---
         {
@@ -152,6 +162,12 @@ const akademikSubMenus = computed(() => [
         href: '/akademik/riwayat-kelas',
         icon: History,
         show: hasPermission('riwayat-kelas.manage'),
+    },
+    {
+        title: 'Pegawai & Penugasan',
+        href: '/akademik/pegawai',
+        icon: UserCog,
+        show: hasPermission('pegawai.manage'),
     },
 ]);
 

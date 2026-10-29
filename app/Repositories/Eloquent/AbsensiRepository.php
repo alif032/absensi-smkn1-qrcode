@@ -7,6 +7,7 @@ use App\Models\RekapPelanggaran;
 use App\Models\Siswa;
 use App\Repositories\Contracts\AbsensiRepositoryInterface;
 use App\Repositories\Contracts\JamOperasionalRepositoryInterface;
+use App\Support\AcademicScope;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -21,24 +22,35 @@ class AbsensiRepository implements AbsensiRepositoryInterface
 
     public function getAbsensiHariIni(array $filters = []): LengthAwarePaginator
     {
-        return Siswa::with(['kelas.konsentrasiKeahlian.programKeahlian', 'absensiHariIni'])
-            ->where('status', 'aktif')
-            ->when(!empty($filters['search']), function ($query) use ($filters) {
-                $query->where('nama', 'like', '%' . $filters['search'] . '%')
-                    ->orWhere('nisn', 'like', '%' . $filters['search'] . '%')
-                    ->orWhere('nis', 'like', '%' . $filters['search'] . '%');
+        $query = Siswa::with(['kelas.konsentrasiKeahlian.programKeahlian', 'absensiHariIni'])
+            ->where('status', 'aktif');
+
+        AcademicScope::applyToSiswa($query);
+
+        return $query
+            ->when(!empty($filters['kelas_id']), function ($q) use ($filters) {
+                $q->where('kelas_id', $filters['kelas_id']);
             })
-            ->when(!empty($filters['status']), function ($query) use ($filters) {
+            ->when(!empty($filters['search']), function ($q) use ($filters) {
+                $search = trim((string) $filters['search']);
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('nama', 'like', '%' . $search . '%')
+                        ->orWhere('nisn', 'like', '%' . $search . '%')
+                        ->orWhere('nis', 'like', '%' . $search . '%');
+                });
+            })
+            ->when(!empty($filters['status']), function ($q) use ($filters) {
                 if ($filters['status'] === 'belum_absen') {
-                    $query->whereDoesntHave('absensiHariIni');
+                    $q->whereDoesntHave('absensiHariIni');
                 } else {
-                    $query->whereHas('absensiHariIni', function ($q) use ($filters) {
-                        $q->where('status', $filters['status']);
+                    $q->whereHas('absensiHariIni', function ($sub) use ($filters) {
+                        $sub->where('status', $filters['status']);
                     });
                 }
             })
             ->orderBy('nama', 'asc')
-            ->paginate($filters['per_page'] ?? 15);
+            ->paginate($filters['per_page'] ?? 15)
+            ->withQueryString();
     }
 
     public function catatBarcodeMasuk(string $barcodeCode): array
@@ -206,6 +218,10 @@ class AbsensiRepository implements AbsensiRepositoryInterface
 
     public function updateStatusManual(int $siswaId, string $status, ?string $alasan, bool $pulangAwal = false): bool
     {
+        if (! AcademicScope::canEditSiswa($siswaId)) {
+            abort(403, 'Anda hanya diizinkan mengubah status absensi siswa di kelas binaan Anda sendiri.');
+        }
+
         $hariIni = Carbon::today();
 
         $absensi = Absensi::where('siswa_id', $siswaId)
@@ -218,23 +234,24 @@ class AbsensiRepository implements AbsensiRepositoryInterface
             $absensi->waktu_masuk = Carbon::now();
         }
 
-        $dataUpdate = [
-            'status' => $status,
-            'alasan' => $alasan,
-            'diubah_oleh' => auth()->id(),
-        ];
+        $absensi->status = $status;
+        $absensi->alasan = $alasan;
+        $absensi->diubah_oleh = auth()->id();
 
         // Jika siswa sudah absen pagi dan diizinkan pulang lebih awal (sakit di sekolah / lomba)
         if ($pulangAwal && $absensi->waktu_masuk !== null && $absensi->waktu_pulang === null) {
-            $dataUpdate['waktu_pulang'] = Carbon::now();
+            $absensi->waktu_pulang = Carbon::now();
         }
 
-        return $absensi->update($dataUpdate);
+        return $absensi->save();
     }
 
     public function getRekapAbsensi(array $filters = []): Collection
     {
-        return Absensi::with(['siswa.kelas.konsentrasiKeahlian.programKeahlian'])
+        $query = Absensi::with(['siswa.kelas.konsentrasiKeahlian.programKeahlian']);
+        AcademicScope::applyToAbsensi($query);
+
+        return $query
             ->when(!empty($filters['start_date']), fn($q) => $q->whereDate('waktu_masuk', '>=', $filters['start_date']))
             ->when(!empty($filters['end_date']), fn($q) => $q->whereDate('waktu_masuk', '<=', $filters['end_date']))
             ->latest('waktu_masuk')
@@ -245,7 +262,10 @@ class AbsensiRepository implements AbsensiRepositoryInterface
     {
         $hariIni = Carbon::today();
 
-        $stat = Absensi::whereDate('waktu_masuk', $hariIni)
+        $query = Absensi::whereDate('waktu_masuk', $hariIni);
+        AcademicScope::applyToAbsensi($query);
+
+        $stat = $query
             ->selectRaw("
                 COUNT(*) as total_masuk,
                 SUM(CASE WHEN status = 'hadir' THEN 1 ELSE 0 END) as hadir_tepat_waktu,
@@ -272,7 +292,10 @@ class AbsensiRepository implements AbsensiRepositoryInterface
 
     public function getLogTerbaru(int $limit = 5): Collection
     {
-        return Absensi::with(['siswa.kelas.konsentrasiKeahlian.programKeahlian'])
+        $query = Absensi::with(['siswa.kelas.konsentrasiKeahlian.programKeahlian']);
+        AcademicScope::applyToAbsensi($query);
+
+        return $query
             ->latest('updated_at')
             ->limit($limit)
             ->get();
@@ -375,8 +398,12 @@ class AbsensiRepository implements AbsensiRepositoryInterface
 
     public function getCatatanTidakAbsenPulang(array $filters = []): LengthAwarePaginator
     {
-        return RekapPelanggaran::with(['siswa.kelas.konsentrasiKeahlian', 'absensi'])
-            ->where('jenis_pelanggaran', 'Tidak Absen Pulang')
+        $query = RekapPelanggaran::with(['siswa.kelas.konsentrasiKeahlian', 'absensi'])
+            ->where('jenis_pelanggaran', 'Tidak Absen Pulang');
+
+        AcademicScope::applyToAbsensi($query);
+
+        return $query
             ->when(!empty($filters['tanggal']), function ($query) use ($filters) {
                 $query->whereHas('absensi', function ($q) use ($filters) {
                     $q->whereDate('waktu_masuk', $filters['tanggal']);

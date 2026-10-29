@@ -49,13 +49,24 @@ Route::middleware('auth')->get('/dashboard', function () {
         return redirect()->route('dasbor.index');
     }
 
-    // Role Lainnya (Jika Ada) -> Bisa Ditambahkan Sesuai Kebutuhan
+    // Role Lainnya (Kaprog, Ketua Konsentrasi, Wali Kelas, dll.)
     if ($pengguna->roles()->count() > 0) {
         return redirect()->route('dasbor.index');
     }
 
-    abort(403, 'Akun Anda belum memiliki Role yang diizinkan masuk ke sistem.');
+    return redirect()->route('auth.unauthorized');
 })->name('dashboard');
+
+Route::middleware('auth')->get('/akses-belum-aktif', function () {
+    $pengguna = auth()->user();
+
+    // Jika ternyata akun sudah diberi role oleh Admin, langsung arahkan kembali ke dasbor
+    if ($pengguna && $pengguna->roles()->count() > 0) {
+        return redirect()->route('dasbor.index');
+    }
+
+    return Inertia::render('auth/Unauthorized');
+})->name('auth.unauthorized');
 
 /*
 |--------------------------------------------------------------------------
@@ -93,8 +104,16 @@ Route::middleware([
         Route::post('/daftar-data', [Controllers\SiswaController::class, 'listData'])->name('daftar-data');
         Route::post('/simpan', [Controllers\SiswaController::class, 'store'])->name('simpan');
         Route::put('/perbarui/{id}', [Controllers\SiswaController::class, 'update'])->name('perbarui');
+        Route::patch('/kontak-ortu/{id}', [Controllers\SiswaController::class, 'updateKontakOrtu'])->name('kontak-ortu');
         Route::delete('/hapus/{id}', [Controllers\SiswaController::class, 'destroy'])->name('hapus');
         Route::get('/export-excel', [Controllers\SiswaController::class, 'exportExcel'])->name('export-excel');
+    });
+
+    // --- PUSAT IMPOR DATA MASTER (FLEXIBLE EXCEL IMPORT) ---
+    Route::middleware('permission:students.manage')->prefix('master-impor')->name('master-impor.')->group(function () {
+        Route::get('/', [Controllers\MasterImporController::class, 'index'])->name('index');
+        Route::post('/proses', [Controllers\MasterImporController::class, 'prosesImpor'])->name('proses');
+        Route::post('/reset', [Controllers\MasterImporController::class, 'resetData'])->name('reset');
     });
 
     // --- AKADEMIK & KELAS (Dropdown Menu & CRUD Lengkap dengan Permission Terpisah) ---
@@ -136,6 +155,15 @@ Route::middleware([
         Route::middleware('permission:riwayat-kelas.manage')->group(function () {
             Route::get('/riwayat-kelas', [Controllers\Akademik\RiwayatKelasController::class, 'index'])->name('riwayat.index');
             Route::post('/riwayat-kelas/proses', [Controllers\Akademik\RiwayatKelasController::class, 'prosesKenaikan'])->name('riwayat.proses');
+        });
+
+        // 6. Data Pegawai & Penugasan Jabatan (Kaprog, Ketua Konsentrasi, Wali Kelas)
+        Route::middleware('permission:pegawai.manage')->group(function () {
+            Route::get('/pegawai', [Controllers\Akademik\PegawaiController::class, 'index'])->name('pegawai.index');
+            Route::post('/pegawai', [Controllers\Akademik\PegawaiController::class, 'store'])->name('pegawai.store');
+            Route::put('/pegawai/{id}', [Controllers\Akademik\PegawaiController::class, 'update'])->name('pegawai.update');
+            Route::delete('/pegawai/{id}', [Controllers\Akademik\PegawaiController::class, 'destroy'])->name('pegawai.destroy');
+            Route::post('/pegawai/penugasan', [Controllers\Akademik\PegawaiController::class, 'assignJabatan'])->name('pegawai.assign');
         });
     });
 

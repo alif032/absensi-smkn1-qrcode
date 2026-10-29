@@ -15,6 +15,7 @@ class Kelas extends Model
         'konsentrasi_keahlian_id',
         'tingkat',
         'nama',
+        'wali_kelas_id',
     ];
 
     public function konsentrasiKeahlian(): BelongsTo
@@ -25,5 +26,10 @@ class Kelas extends Model
     public function siswa(): HasMany
     {
         return $this->hasMany(Siswa::class, 'kelas_id');
+    }
+
+    public function waliKelas(): BelongsTo
+    {
+        return $this->belongsTo(Pegawai::class, 'wali_kelas_id');
     }
 }

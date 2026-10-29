@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Kelas;
 use App\Repositories\Contracts\AbsensiRepositoryInterface;
+use App\Support\AcademicScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,9 +19,15 @@ class CatatanPulangController extends Controller
 
     public function index(Request $request): Response
     {
+        $kelasQuery = Kelas::select('id', 'nama', 'tingkat')
+            ->orderByRaw("CASE tingkat WHEN 'X' THEN 1 WHEN 'XI' THEN 2 WHEN 'XII' THEN 3 ELSE 4 END")
+            ->orderBy('nama');
+
+        AcademicScope::applyToKelas($kelasQuery);
+
         return Inertia::render('CatatanPulang/Index', [
             'catatanList' => $this->absensiRepo->getCatatanTidakAbsenPulang($request->all()),
-            'kelases' => Kelas::select('id', 'nama', 'tingkat')->orderBy('tingkat')->orderBy('nama')->get(),
+            'kelases' => $kelasQuery->get(),
             'filters' => $request->only(['search', 'tanggal', 'kelas_id']),
         ]);
     }

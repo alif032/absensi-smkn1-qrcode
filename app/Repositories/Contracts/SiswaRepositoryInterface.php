@@ -14,4 +14,9 @@ interface SiswaRepositoryInterface
     public function update(int $id, array $data): bool; // Edit/update data siswa berdasarkan ID
     public function delete(int $id): bool; // Hapus data siswa berdasarkan ID
     public function importExcel($file): bool;
+    public function importExcelCollection(\Illuminate\Support\Collection $rows): int;
+    public function importProgramKeahlianCollection(\Illuminate\Support\Collection $rows): int;
+    public function importPegawaiCollection(\Illuminate\Support\Collection $rows): int;
+    public function importWorkbookFile($file): array;
+    public function resetMasterData(): void;
 }
