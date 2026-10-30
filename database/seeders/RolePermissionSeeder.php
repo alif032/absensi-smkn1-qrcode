@@ -37,6 +37,7 @@ class RolePermissionSeeder extends Seeder
             'tahun-ajaran.manage', // Kelola tahun ajaran
             'riwayat-kelas.manage', // Kelola riwayat kelas siswa
             'pegawai.manage', // Kelola data master pegawai & penugasan jabatan
+            'alumni.manage', // Lihat daftar alumni (siswa yang sudah lulus)
         ];
 
         foreach ($permissions as $permission) {

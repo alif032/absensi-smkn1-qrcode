@@ -118,6 +118,15 @@ const navigationItems = computed(() => {
             badge: null,
         },
         {
+            key: 'tahun-ajaran',
+            title: 'Kelola Tahun Ajaran',
+            href: '/tahun-ajaran',
+            icon: CalendarCheck,
+            active: isActive('/tahun-ajaran'),
+            show: hasPermission('tahun-ajaran.manage'),
+            badge: null,
+        },
+        {
             key: 'pengaturan-jam',
             title: 'Pengaturan Jam Operasional',
             href: '/pengaturan-jam',
@@ -162,6 +171,12 @@ const akademikSubMenus = computed(() => [
         href: '/akademik/riwayat-kelas',
         icon: History,
         show: hasPermission('riwayat-kelas.manage'),
+    },
+    {
+        title: 'Alumni (Siswa Lulus)',
+        href: '/akademik/alumni',
+        icon: Users,
+        show: hasPermission('alumni.manage'),
     },
     {
         title: 'Pegawai & Penugasan',

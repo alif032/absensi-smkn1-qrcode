@@ -154,10 +154,19 @@ Route::middleware([
         // 5. Riwayat Kelas Siswa & Kenaikan Kelas
         Route::middleware('permission:riwayat-kelas.manage')->group(function () {
             Route::get('/riwayat-kelas', [Controllers\Akademik\RiwayatKelasController::class, 'index'])->name('riwayat.index');
+            Route::get('/riwayat-kelas/get-siswa', [Controllers\Akademik\RiwayatKelasController::class, 'getSiswaByKelas'])->name('riwayat.get-siswa');
             Route::post('/riwayat-kelas/proses', [Controllers\Akademik\RiwayatKelasController::class, 'prosesKenaikan'])->name('riwayat.proses');
+            });
+            
+        // 6. Alumni (Daftar Siswa yang Sudah Lulus)
+        Route::middleware('permission:alumni.manage')->group(function () {
+            Route::get('/alumni', [App\Http\Controllers\Akademik\AlumniController::class, 'index'])->name('alumni.index');
+            Route::get('/alumni/{id}', [App\Http\Controllers\Akademik\AlumniController::class, 'show'])->name('alumni.show');
+            Route::put('/alumni/{id}', [App\Http\Controllers\Akademik\AlumniController::class, 'update'])->name('alumni.update');
+            Route::delete('/alumni/{id}', [App\Http\Controllers\Akademik\AlumniController::class, 'destroy'])->name('alumni.destroy');
         });
 
-        // 6. Data Pegawai & Penugasan Jabatan (Kaprog, Ketua Konsentrasi, Wali Kelas)
+        // 7. Data Pegawai & Penugasan Jabatan (Kaprog, Ketua Konsentrasi, Wali Kelas)
         Route::middleware('permission:pegawai.manage')->group(function () {
             Route::get('/pegawai', [Controllers\Akademik\PegawaiController::class, 'index'])->name('pegawai.index');
             Route::post('/pegawai', [Controllers\Akademik\PegawaiController::class, 'store'])->name('pegawai.store');
@@ -165,6 +174,14 @@ Route::middleware([
             Route::delete('/pegawai/{id}', [Controllers\Akademik\PegawaiController::class, 'destroy'])->name('pegawai.destroy');
             Route::post('/pegawai/penugasan', [Controllers\Akademik\PegawaiController::class, 'assignJabatan'])->name('pegawai.assign');
         });
+    });
+
+    // Tahun Ajaran (Manajemen Tahun Ajaran & Semester)
+    Route::middleware('permission:tahun-ajaran.manage')->group(function () {
+        Route::get('/tahun-ajaran', [Controllers\TahunAjaranController::class, 'index'])->name('tahun-ajaran.index');
+        Route::post('/tahun-ajaran', [Controllers\TahunAjaranController::class, 'store'])->name('tahun-ajaran.store');
+        Route::put('/tahun-ajaran/{id}', [Controllers\TahunAjaranController::class, 'update'])->name('tahun-ajaran.update');
+        Route::delete('/tahun-ajaran/{id}', [Controllers\TahunAjaranController::class, 'destroy'])->name('tahun-ajaran.destroy');
     });
 
     // --- KELOLA USER & ROLE ---

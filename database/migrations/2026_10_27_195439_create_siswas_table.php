@@ -21,7 +21,7 @@ return new class extends Migration {
             $table->date('tanggal_lahir');
             $table->string('agama', 20);
             $table->string('no_hp_ortu', 20)->nullable();
-            $table->enum('status', ['aktif', 'mengundurkan diri', 'pindah', 'keluar'])->default('aktif');
+            $table->enum('status', ['aktif', 'mengundurkan diri', 'pindah', 'keluar', 'lulus'])->default('aktif');
             $table->timestamps();
         });
     }

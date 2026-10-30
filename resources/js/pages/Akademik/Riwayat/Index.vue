@@ -1,87 +1,326 @@
 <script setup>
-import { ref } from 'vue';
-import { useForm, router, Head } from '@inertiajs/vue3';
+import { ref, watch } from 'vue';
+import { useForm, Head, router, Link } from '@inertiajs/vue3';
+import debounce from 'lodash/debounce';
 
 const props = defineProps({
     tahunAjaranList: Array,
     tahunAktif: Object,
     kelasList: Array,
     riwayatList: Object,
+    filters: Object,
 });
 
-const filterForm = ref({
+// State Filter Utama
+const selectedTahun = ref(props.filters?.tahun_ajaran_id || props.tahunAktif?.id || '');
+const selectedKelasFilter = ref(props.filters?.kelas_id || '');
+const searchQuery = ref(props.filters?.search || '');
+
+// State Modal Proses
+const showModal = ref(false);
+const daftarSiswa = ref([]);
+const loadingSiswa = ref(false);
+const selectAll = ref(false);
+
+const form = useForm({
     tahun_ajaran_id: props.tahunAktif?.id || '',
-    kelas_id: '',
+    status_pembelajaran: 'naik_kelas', // 'naik_kelas' atau 'lulus'
+    kelas_asal_id: '',
+    kelas_tujuan_id: '',
+    siswa_ids: [],
 });
 
-const applyFilter = () => {
-    router.get('/akademik/riwayat-kelas', filterForm.value, {
-        preserveState: true,
-        replace: true,
+// Watcher Filter & Pencarian Utama (Debounced)
+const handleFilter = debounce(() => {
+    router.get('/akademik/riwayat-kelas', {
+        tahun_ajaran_id: selectedTahun.value,
+        kelas_id: selectedKelasFilter.value,
+        search: searchQuery.value,
+    }, { preserveState: true, replace: true });
+}, 300);
+
+watch([selectedTahun, selectedKelasFilter, searchQuery], () => {
+    handleFilter();
+});
+
+// Ambil Data Siswa berdasarkan Kelas Asal
+const fetchSiswaForModal = async () => {
+    if (!form.kelas_asal_id) {
+        daftarSiswa.value = [];
+        return;
+    }
+
+    loadingSiswa.value = true;
+    try {
+        const response = await fetch(`/akademik/riwayat-kelas/get-siswa?kelas_id=${form.kelas_asal_id}`, {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const data = await response.json();
+        daftarSiswa.value = data;
+        form.siswa_ids = [];
+        selectAll.value = false;
+    } catch (error) {
+        console.error('Gagal memuat data siswa', error);
+        daftarSiswa.value = [];
+    } finally {
+        loadingSiswa.value = false;
+    }
+};
+
+// Toggle Pilih Semua
+const toggleSelectAll = () => {
+    if (selectAll.value) {
+        form.siswa_ids = daftarSiswa.value.map(s => s.id);
+    } else {
+        form.siswa_ids = [];
+    }
+};
+
+// Submit Proses
+const submitProses = () => {
+    if (form.siswa_ids.length === 0) {
+        alert('Pilih setidaknya satu siswa untuk diproses.');
+        return;
+    }
+
+    if (form.status_pembelajaran === 'naik_kelas' && !form.kelas_tujuan_id) {
+        alert('Silakan tentukan Kelas Tujuan secara spesifik terlebih dahulu.');
+        return;
+    }
+
+    form.post('/akademik/riwayat-kelas/proses', {
+        onSuccess: () => {
+            showModal.value = false;
+            form.reset();
+            daftarSiswa.value = [];
+            alert('Proses berhasil dijalankan!');
+        },
+        onError: (err) => {
+            console.error(err);
+            alert('Terjadi kesalahan saat memproses data.');
+        }
     });
 };
 </script>
 
 <template>
-    <Head title="Riwayat Kelas Siswa" />
+    <Head title="Kelola Kenaikan Kelas" />
 
-    <div class="p-6 max-w-7xl mx-auto space-y-6">
-        <div>
-            <h1 class="text-2xl font-bold text-gray-800">Riwayat Kelas Siswa</h1>
-            <p class="text-sm text-gray-500">Pantau rekam jejak perpindahan dan kenaikan kelas siswa per tahun ajaran</p>
+    <div class="py-8 px-6 max-w-7xl mx-auto space-y-6">
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+            <div>
+                <h1 class="text-2xl font-extrabold text-gray-900 tracking-tight">Kelola Riwayat & Kenaikan Kelas</h1>
+                <p class="text-sm text-gray-500 mt-1">Mutasi siswa antar kelas secara spesifik atau proses kelulusan menuju Buku Induk Alumni.</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <Link 
+                    href="/akademik/alumni" 
+                    class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-semibold rounded-xl text-sm transition shadow-sm"
+                >
+                    🎓 Lihat Buku Induk Alumni
+                </Link>
+                <button 
+                    @click="showModal = true" 
+                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition shadow-sm shadow-indigo-200"
+                >
+                    + Proses Kenaikan / Kelulusan
+                </button>
+            </div>
         </div>
 
-        <!-- Filter Bar -->
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-1">Tahun Ajaran</label>
-                <select v-model="filterForm.tahun_ajaran_id" @change="applyFilter" class="w-full px-3 py-2 border rounded-lg text-sm">
+        <!-- Filter & Search Bar -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-wrap gap-4 items-center justify-between">
+            <div class="flex flex-wrap gap-3 w-full lg:w-auto items-center">
+                <!-- Search Input Nama/NISN -->
+                <div class="relative w-full sm:w-72">
+                    <input 
+                        type="text" 
+                        v-model="searchQuery" 
+                        placeholder="Cari nama atau NISN siswa..." 
+                        class="w-full pl-10 pr-4 py-2 bg-gray-50/50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
+                    />
+                    <span class="absolute left-3.5 top-2.5 text-gray-400 text-sm">🔍</span>
+                </div>
+
+                <select 
+                    v-model="selectedTahun" 
+                    class="w-full sm:w-52 px-4 py-2 bg-gray-50/50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
+                >
                     <option value="">Semua Tahun Ajaran</option>
-                    <option v-for="t in tahunAjaranList" :key="t.id" :value="t.id">
-                        {{ t.nama }} ({{ t.semester }})
-                    </option>
+                    <option v-for="t in tahunAjaranList" :key="t.id" :value="t.id">{{ t.nama }} ({{ t.semester }})</option>
+                </select>
+
+                <select 
+                    v-model="selectedKelasFilter" 
+                    class="w-full sm:w-52 px-4 py-2 bg-gray-50/50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
+                >
+                    <option value="">Semua Kelas</option>
+                    <option v-for="k in kelasList" :key="k.id" :value="k.id">{{ k.tingkat }} - {{ k.nama }}</option>
                 </select>
             </div>
-            <div>
-                <label class="block text-xs font-semibold text-gray-700 mb-1">Kelas</label>
-                <select v-model="filterForm.kelas_id" @change="applyFilter" class="w-full px-3 py-2 border rounded-lg text-sm">
-                    <option value="">Semua Kelas</option>
-                    <option v-for="k in kelasList" :key="k.id" :value="k.id">
-                        {{ k.tingkat }} - {{ k.nama }}
-                    </option>
-                </select>
+            <div class="text-xs text-gray-500 font-medium">
+                Total Riwayat Tercatat: <span class="font-bold text-gray-800">{{ riwayatList?.total || 0 }} Data</span>
             </div>
         </div>
 
         <!-- Tabel Riwayat -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase">
-                        <th class="py-3 px-4">Nama Siswa</th>
-                        <th class="py-3 px-4">NISN</th>
-                        <th class="py-3 px-4">Kelas</th>
-                        <th class="py-3 px-4">Tahun Ajaran</th>
-                        <th class="py-3 px-4">Status Semester</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200 text-sm">
-                    <tr v-for="item in riwayatList.data" :key="item.id" class="hover:bg-gray-50/50">
-                        <td class="py-3 px-4 font-medium text-gray-800">{{ item.siswa?.nama || '-' }}</td>
-                        <td class="py-3 px-4 font-mono text-gray-600">{{ item.siswa?.nisn || '-' }}</td>
-                        <td class="py-3 px-4 text-gray-700">{{ item.kelas?.tingkat }} - {{ item.kelas?.nama }}</td>
-                        <td class="py-3 px-4 text-gray-600">{{ item.tahun_ajaran?.nama }} ({{ item.tahun_ajaran?.semester }})</td>
-                        <td class="py-3 px-4">
-                            <span class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-emerald-100 text-emerald-800 uppercase">
-                                {{ item.status_semester }}
-                            </span>
-                        </td>
-                    </tr>
-                    <tr v-if="riwayatList.data.length === 0">
-                        <td colspan="5" class="py-6 text-center text-gray-500">Tidak ada data riwayat kelas ditemukan.</td>
-                    </tr>
-                </tbody>
-            </table>
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50/75 border-b border-gray-100 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                            <th class="py-4 px-6">Nama Siswa & NISN</th>
+                            <th class="py-4 px-6">Kelas Terkait</th>
+                            <th class="py-4 px-6">Tahun Ajaran</th>
+                            <th class="py-4 px-6 text-center">Status Pembelajaran</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 text-sm text-gray-700">
+                        <tr v-for="item in riwayatList?.data" :key="item.id" class="hover:bg-gray-50/60 transition-colors">
+                            <td class="py-4 px-6">
+                                <div class="font-bold text-gray-900">{{ item.siswa?.nama }}</div>
+                                <div class="text-xs text-gray-500 font-mono mt-0.5">NISN: {{ item.siswa?.nisn || '-' }}</div>
+                            </td>
+                            <td class="py-4 px-6 font-medium text-gray-600">
+                                {{ item.kelas?.tingkat }} - {{ item.kelas?.nama }}
+                            </td>
+                            <td class="py-4 px-6 text-gray-600">
+                                {{ item.tahun_ajaran?.nama }} <span class="text-xs text-gray-400">({{ item.tahun_ajaran?.semester }})</span>
+                            </td>
+                            <td class="py-4 px-6 text-center">
+                                <span 
+                                    class="px-3 py-1 text-xs font-semibold rounded-full border"
+                                    :class="item.status_pembelajaran === 'lulus' ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'"
+                                >
+                                    {{ item.status_pembelajaran === 'lulus' ? 'Lulus (Alumni)' : 'Naik Kelas' }}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr v-if="!riwayatList?.data || riwayatList.data.length === 0">
+                            <td colspan="4" class="py-12 text-center text-gray-400 italic">Belum ada data riwayat kelas yang tercatat.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div v-if="riwayatList?.links && riwayatList.data.length > 0" class="p-4 bg-gray-50/50 border-t border-gray-100 flex items-center justify-between">
+                <p class="text-xs text-gray-500">
+                    Menampilkan <span class="font-semibold">{{ riwayatList.from }}</span> sampai <span class="font-semibold">{{ riwayatList.to }}</span> dari <span class="font-semibold">{{ riwayatList.total }}</span> data
+                </p>
+                <div class="flex gap-1">
+                    <template v-for="(link, index) in riwayatList.links" :key="index">
+                        <component 
+                            :is="link.url ? Link : 'span'"
+                            :href="link.url"
+                            v-html="link.label"
+                            class="px-3 py-1.5 text-xs rounded-lg border font-medium transition"
+                            :class="{
+                                'bg-indigo-600 text-white border-indigo-600': link.active,
+                                'bg-white text-gray-700 hover:bg-gray-100 border-gray-200': link.url && !link.active,
+                                'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed': !link.url
+                            }"
+                        />
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL PROSES -->
+        <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+            <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200">
+                
+                <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-gray-900">Proses Mutasi & Kelulusan Siswa</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">Pilih kelas asal dan tentukan aksi dengan fleksibel.</p>
+                    </div>
+                    <button @click="showModal = false" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 font-bold transition">✕</button>
+                </div>
+
+                <div class="p-6 overflow-y-auto space-y-5 flex-1">
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Tahun Ajaran Periode Baru *</label>
+                        <select v-model="form.tahun_ajaran_id" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition">
+                            <option value="">Pilih Tahun Ajaran</option>
+                            <option v-for="t in tahunAjaranList" :key="t.id" :value="t.id">{{ t.nama }} ({{ t.semester }})</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Aksi / Status *</label>
+                        <select v-model="form.status_pembelajaran" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition">
+                            <option value="naik_kelas">Naik Kelas (Mutasi ke Kelas Baru)</option>
+                            <option value="lulus">Lulus (Pindah ke Buku Induk Alumni)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Sumber Kelas Asal *</label>
+                        <select 
+                            v-model="form.kelas_asal_id" 
+                            @change="fetchSiswaForModal" 
+                            class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
+                        >
+                            <option value="">Pilih Kelas Asal</option>
+                            <option v-for="k in kelasList" :key="k.id" :value="k.id">{{ k.tingkat }} - {{ k.nama }}</option>
+                        </select>
+                    </div>
+
+                    <div v-if="form.status_pembelajaran === 'naik_kelas'">
+                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Tentukan Kelas Tujuan Spesifik *</label>
+                        <select v-model="form.kelas_tujuan_id" class="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition">
+                            <option value="">Pilih Kelas Tujuan Secara Tepat</option>
+                            <option v-for="k in kelasList" :key="k.id" :value="k.id">{{ k.tingkat }} - {{ k.nama }}</option>
+                        </select>
+                    </div>
+
+                    <div v-if="form.kelas_asal_id" class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-gray-700 uppercase tracking-wider">Daftar Siswa ({{ daftarSiswa.length }} Siswa)</span>
+                            <label class="text-xs text-indigo-600 font-semibold cursor-pointer select-none">
+                                <input type="checkbox" v-model="selectAll" @change="toggleSelectAll" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 mr-1.5" />
+                                Pilih Semua
+                            </label>
+                        </div>
+
+                        <div class="border border-gray-200 rounded-2xl max-h-56 overflow-y-auto divide-y divide-gray-100 bg-white">
+                            <div v-if="loadingSiswa" class="py-8 text-center text-xs text-gray-400 italic">Memuat data siswa...</div>
+                            <div v-else-if="daftarSiswa.length === 0" class="py-8 text-center text-xs text-gray-400 italic">Tidak ada siswa aktif di kelas ini.</div>
+                            <label 
+                                v-for="siswa in daftarSiswa" 
+                                :key="siswa.id" 
+                                class="flex items-center px-4 py-2.5 hover:bg-gray-50/80 cursor-pointer text-sm transition"
+                            >
+                                <input type="checkbox" :value="siswa.id" v-model="form.siswa_ids" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 mr-3" />
+                                <div class="flex-1">
+                                    <span class="font-semibold text-gray-900">{{ siswa.nama }}</span>
+                                    <span class="text-xs text-gray-400 ml-2 font-mono">NISN: {{ siswa.nisn || '-' }}</span>
+                                </div>
+                                <span class="text-xs px-2 py-0.5 bg-gray-100 rounded text-gray-600">{{ siswa.jenis_kelamin }}</span>
+                            </label>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="px-6 py-4 border-t border-gray-100 bg-gray-50/50 flex justify-end gap-3">
+                    <button @click="showModal = false" type="button" class="px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-semibold rounded-xl text-xs transition">
+                        Batal
+                    </button>
+                    <button 
+                        @click="submitProses" 
+                        type="button" 
+                        :disabled="form.processing || form.siswa_ids.length === 0"
+                        class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-semibold rounded-xl text-xs transition shadow-sm"
+                    >
+                        {{ form.processing ? 'Memproses...' : 'Jalankan Proses' }}
+                    </button>
+                </div>
+
+            </div>
         </div>
     </div>
 </template>
