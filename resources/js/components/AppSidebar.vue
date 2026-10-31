@@ -179,6 +179,12 @@ const akademikSubMenus = computed(() => [
         show: hasPermission('alumni.manage'),
     },
     {
+        title: 'PKL (Praktik Kerja Lapangan)',
+        href: '/akademik/pkl',
+        icon: FileSpreadsheet,
+        show: hasPermission('pkl.manage'),
+    },
+    {
         title: 'Pegawai & Penugasan',
         href: '/akademik/pegawai',
         icon: UserCog,

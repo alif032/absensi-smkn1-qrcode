@@ -1,296 +1,745 @@
-<script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3'
+
+<script setup>
 import { computed } from 'vue'
+import { Head } from '@inertiajs/vue3'
+import { Bar, Line } from 'vue-chartjs'
+import {
+    Chart as ChartJS,
+    Title,
+    Tooltip,
+    Legend,
+    BarElement,
+    LineElement,
+    PointElement,
+    CategoryScale,
+    LinearScale,
+    Filler,
+} from 'chart.js'
 
-interface Kelas {
-    id: number
-    tingkat?: string
-    nama: string 
+ChartJS.register(
+    Title,
+    Tooltip,
+    Legend,
+    BarElement,
+    LineElement,
+    PointElement,
+    CategoryScale,
+    LinearScale,
+    Filler
+)
+
+const props = defineProps({
+    statistik: {
+        type: Object,
+        default: () => ({}),
+    },
+    isIctAdmin: {
+        type: Boolean,
+        default: false,
+    },
+    grafikStatusSiswa: {
+        type: Array,
+        default: () => [],
+    },
+    grafikAbsensiHarian: {
+        type: Array,
+        default: () => [],
+    },
+})
+
+const formatAngka = (value) =>
+    Number(value ?? 0).toLocaleString('id-ID')
+
+const tanggalHariIni = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+}).format(new Date())
+
+// Persentase statistik absensi
+const totalAbsensi = computed(() =>
+    Number(props.statistik.total_masuk ?? 0)
+)
+
+const persentase = (value) => {
+    if (!totalAbsensi.value) return '0%'
+
+    return (
+        (Number(value ?? 0) / totalAbsensi.value) * 100
+    ).toFixed(1) + '%'
 }
 
-interface Jurusan {
-    id: number
-    kode: string 
-    nama: string
+// Kartu statistik absensi
+const kartuStatistik = computed(() => [
+    {
+        label: 'Total Absensi',
+        value: props.statistik.total_masuk,
+        description: 'Catatan absensi hari ini',
+        icon: '👥',
+        color: 'blue',
+    },
+    {
+        label: 'Hadir Tepat Waktu',
+        value: props.statistik.hadir_tepat_waktu,
+        description: `${persentase(props.statistik.hadir_tepat_waktu)} dari total`,
+        icon: '✓',
+        color: 'green',
+    },
+    {
+        label: 'Terlambat',
+        value: props.statistik.terlambat,
+        description: `${persentase(props.statistik.terlambat)} dari total`,
+        icon: '◷',
+        color: 'amber',
+    },
+    {
+        label: 'Izin',
+        value: props.statistik.izin,
+        description: `${persentase(props.statistik.izin)} dari total`,
+        icon: '✉',
+        color: 'sky',
+    },
+    {
+        label: 'Sakit',
+        value: props.statistik.sakit,
+        description: `${persentase(props.statistik.sakit)} dari total`,
+        icon: '+',
+        color: 'violet',
+    },
+    {
+        label: 'Alpa',
+        value: props.statistik.alpa,
+        description: `${persentase(props.statistik.alpa)} dari total`,
+        icon: '!',
+        color: 'rose',
+    },
+    {
+        label: 'Sudah Pulang',
+        value: props.statistik.sudah_pulang,
+        description: 'Sudah melakukan absensi pulang',
+        icon: '↗',
+        color: 'teal',
+    },
+    {
+        label: 'Belum Pulang',
+        value: props.statistik.belum_pulang,
+        description: 'Belum melakukan absensi pulang',
+        icon: '⌛',
+        color: 'orange',
+    },
+])
+
+const colorCard = {
+    blue: 'bg-blue-50 text-blue-600',
+    green: 'bg-emerald-50 text-emerald-600',
+    amber: 'bg-amber-50 text-amber-600',
+    sky: 'bg-sky-50 text-sky-600',
+    violet: 'bg-violet-50 text-violet-600',
+    rose: 'bg-rose-50 text-rose-600',
+    teal: 'bg-teal-50 text-teal-600',
+    orange: 'bg-orange-50 text-orange-600',
 }
 
-interface Siswa {
-    id: number
-    nama: string
-    nisn?: string
-    kelas?: Kelas
-    jurusan?: Jurusan
+const colorDot = {
+    blue: 'bg-blue-500',
+    green: 'bg-emerald-500',
+    amber: 'bg-amber-500',
+    sky: 'bg-sky-500',
+    violet: 'bg-violet-500',
+    rose: 'bg-rose-500',
+    teal: 'bg-teal-500',
+    orange: 'bg-orange-500',
 }
 
-interface LogAbsensi {
-    id: number
-    waktu_masuk?: string | null
-    waktu_pulang?: string | null
-    status: 'hadir' | 'terlambat' | 'izin' | 'sakit' | 'alpa'
-    siswa?: Siswa
+// Data status tahun ajaran pertama untuk ringkasan
+const statusPertama = computed(() =>
+    props.grafikStatusSiswa[0] ?? {
+        tahun_ajaran: 'Belum ada tahun ajaran',
+        aktif: 0,
+        pkl: 0,
+        pindah: 0,
+        mengundurkan_diri: 0,
+        keluar: 0,
+        total_lulus: 0,
+    }
+)
+
+// Total siswa tanpa kategori lulus
+const totalSiswa = computed(() => {
+    const data = statusPertama.value
+
+    return (
+        Number(data.aktif ?? 0) +
+        Number(data.pkl ?? 0) +
+        Number(data.pindah ?? 0) +
+        Number(data.mengundurkan_diri ?? 0) +
+        Number(data.keluar ?? 0)
+    )
+})
+
+// Rincian status siswa sesuai controller terbaru
+const rincianStatus = computed(() => {
+    const data = statusPertama.value
+
+    return [
+        {
+            label: 'Aktif',
+            value: Number(data.aktif ?? 0),
+            color: 'bg-blue-500',
+        },
+        {
+            label: 'PKL',
+            value: Number(data.pkl ?? 0),
+            color: 'bg-cyan-500',
+        },
+        {
+            label: 'Pindah',
+            value: Number(data.pindah ?? 0),
+            color: 'bg-amber-400',
+        },
+        {
+            label: 'Mengundurkan Diri',
+            value: Number(data.mengundurkan_diri ?? 0),
+            color: 'bg-orange-400',
+        },
+        {
+            label: 'Keluar / DO',
+            value: Number(data.keluar ?? 0),
+            color: 'bg-rose-500',
+        },
+    ]
+})
+
+// Grafik status siswa: tanpa kategori Lulus
+const statusChartData = computed(() => ({
+    labels: props.grafikStatusSiswa.map(
+        item => item.tahun_ajaran
+    ),
+
+    datasets: [
+        {
+            label: 'Aktif',
+            data: props.grafikStatusSiswa.map(i => Number(i.aktif ?? 0)),
+            backgroundColor: '#3B82F6',
+            borderRadius: 5,
+        },
+        {
+            label: 'PKL',
+            data: props.grafikStatusSiswa.map(i => Number(i.pkl ?? 0)),
+            backgroundColor: '#06B6D4',
+            borderRadius: 5,
+        },
+        {
+            label: 'Pindah',
+            data: props.grafikStatusSiswa.map(i => Number(i.pindah ?? 0)),
+            backgroundColor: '#FBBF24',
+            borderRadius: 5,
+        },
+        {
+            label: 'Mengundurkan Diri',
+            data: props.grafikStatusSiswa.map(i => Number(i.mengundurkan_diri ?? 0)),
+            backgroundColor: '#FB923C',
+            borderRadius: 5,
+        },
+        {
+            label: 'Keluar / DO',
+            data: props.grafikStatusSiswa.map(i => Number(i.keluar ?? 0)),
+            backgroundColor: '#F43F5E',
+            borderRadius: 5,
+        },
+    ],
+}))
+
+const chartOptionsBase = {
+    responsive: true,
+    maintainAspectRatio: false,
+
+    interaction: {
+        intersect: false,
+        mode: 'index',
+    },
+
+    plugins: {
+        legend: {
+            position: 'bottom',
+            labels: {
+                usePointStyle: true,
+                pointStyle: 'circle',
+                boxWidth: 7,
+                boxHeight: 7,
+                padding: 16,
+                color: '#64748B',
+                font: {
+                    size: 10,
+                    family: 'Inter, sans-serif',
+                },
+            },
+        },
+
+        tooltip: {
+            backgroundColor: '#1E3A5F',
+            titleColor: '#FFFFFF',
+            bodyColor: '#E2E8F0',
+            padding: 12,
+            cornerRadius: 10,
+        },
+    },
+
+    scales: {
+        x: {
+            grid: {
+                display: false,
+            },
+            border: {
+                display: false,
+            },
+            ticks: {
+                color: '#94A3B8',
+                font: {
+                    size: 10,
+                },
+            },
+        },
+
+        y: {
+            beginAtZero: true,
+            grid: {
+                color: '#EFF6FF',
+                drawTicks: false,
+            },
+            border: {
+                display: false,
+            },
+            ticks: {
+                precision: 0,
+                color: '#94A3B8',
+                padding: 9,
+                font: {
+                    size: 10,
+                },
+            },
+        },
+    },
 }
 
-interface Statistik {
-    total_masuk?: number
-    hadir_tepat_waktu?: number
-    terlambat?: number
-    izin?: number
-    sakit?: number
-    alpa?: number
-    sudah_pulang?: number
-    belum_pulang?: number
+const statusChartOptions = {
+    ...chartOptionsBase,
+    datasets: {
+        bar: {
+            categoryPercentage: 0.68,
+            barPercentage: 0.82,
+        },
+    },
 }
 
-const props = defineProps<{
-    statistik?: Statistik
-    logTerbaru?: LogAbsensi[]
-    isIctAdmin?: boolean
-}>()
+// Grafik tren absensi harian
+const attendanceChartData = computed(() => ({
+    labels: props.grafikAbsensiHarian.map(item => {
+        const date = new Date(`${item.tanggal}T00:00:00`)
 
-const totalMasuk = computed(() => props.statistik?.total_masuk || 0)
+        return Number.isNaN(date.getTime())
+            ? item.tanggal
+            : new Intl.DateTimeFormat('id-ID', {
+                day: 'numeric',
+                month: 'short',
+            }).format(date)
+    }),
 
-const calculatePct = (val?: number) => {
-    if (!totalMasuk.value) return 0
-    return Math.round(((val || 0) / totalMasuk.value) * 100)
-}
+    datasets: [
+        {
+            label: 'Hadir',
+            data: props.grafikAbsensiHarian.map(i => Number(i.hadir ?? 0)),
+            borderColor: '#3B82F6',
+            backgroundColor: 'rgba(59,130,246,0.10)',
+            fill: true,
+            tension: 0.38,
+            borderWidth: 2.5,
+            pointRadius: 3,
+            pointBackgroundColor: '#FFFFFF',
+            pointBorderColor: '#3B82F6',
+            pointBorderWidth: 2,
+        },
+        {
+            label: 'Terlambat',
+            data: props.grafikAbsensiHarian.map(i => Number(i.terlambat ?? 0)),
+            borderColor: '#F59E0B',
+            tension: 0.38,
+            borderWidth: 2,
+            pointRadius: 2.5,
+        },
+        {
+            label: 'Izin',
+            data: props.grafikAbsensiHarian.map(i => Number(i.izin ?? 0)),
+            borderColor: '#0EA5E9',
+            tension: 0.38,
+            borderWidth: 2,
+            pointRadius: 2.5,
+        },
+        {
+            label: 'Sakit',
+            data: props.grafikAbsensiHarian.map(i => Number(i.sakit ?? 0)),
+            borderColor: '#8B5CF6',
+            tension: 0.38,
+            borderWidth: 2,
+            pointRadius: 2.5,
+        },
+        {
+            label: 'Alpa',
+            data: props.grafikAbsensiHarian.map(i => Number(i.alpa ?? 0)),
+            borderColor: '#F43F5E',
+            tension: 0.38,
+            borderWidth: 2,
+            pointRadius: 2.5,
+        },
+    ],
+}))
 
-const tepatWaktuPct = computed(() => calculatePct(props.statistik?.hadir_tepat_waktu))
-const terlambatPct = computed(() => calculatePct(props.statistik?.terlambat))
-const izinPct = computed(() => calculatePct(props.statistik?.izin))
-const sakitPct = computed(() => calculatePct(props.statistik?.sakit))
-const alpaPct = computed(() => calculatePct(props.statistik?.alpa))
-
-const formatWaktu = (datetime?: string | null) => {
-    if (!datetime) return '-'
-    const date = new Date(datetime)
-    if (isNaN(date.getTime())) return datetime
-    return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-}
-
-const formatTanggal = (datetime?: string | null) => {
-    if (!datetime) return '-'
-    const date = new Date(datetime)
-    if (isNaN(date.getTime())) return ''
-    return date.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+const attendanceChartOptions = {
+    ...chartOptionsBase,
 }
 </script>
 
 <template>
-    <Head :title="isIctAdmin ? 'Dasbor Utama ICT' : 'Dasbor Monitoring'" />
+    <Head title="Dashboard Akademik" />
 
-    <div class="space-y-6 pb-8">
-        <!-- Page Header -->
-        <div class="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 p-6 text-white shadow-lg sm:flex-row sm:items-center">
-            <div>
-                <h1 class="text-2xl font-bold tracking-tight">{{ isIctAdmin ? 'Dasbor Utama ICT' : 'Dasbor Monitoring' }}</h1>
-                <p class="mt-1 text-sm text-indigo-200">Sistem Monitoring Presensi Siswa Berbasis Barcode secara Real-time.</p>
-            </div>
-            <div class="flex items-center gap-3">
-                <Link href="/absensi" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/20">
-                    <span>Kelola Presensi</span>
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                </Link>
-            </div>
-        </div>
+    <main class="min-h-screen bg-[#F0F7FF] px-4 py-5 font-sans text-slate-800 sm:px-6 sm:py-7 lg:px-8">
+        <div class="mx-auto max-w-[1600px] space-y-6">
 
-        <!-- Metric Cards Grid -->
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <!-- Total Masuk -->
-            <div class="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:shadow-md">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Masuk</span>
-                    <div class="rounded-xl bg-indigo-50 p-2.5 text-indigo-600">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            <!-- HEADER -->
+            <header class="relative isolate overflow-hidden rounded-[26px] bg-gradient-to-br from-[#60A5FA] via-[#3B82F6] to-[#2563EB] px-5 py-6 text-white shadow-lg shadow-blue-200/60 sm:px-8 sm:py-8">
+                <div class="absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full border-[42px] border-white/[0.10]"></div>
+                <div class="absolute -bottom-28 right-1/4 -z-10 h-64 w-64 rounded-full bg-sky-200/20 blur-3xl"></div>
+
+                <div class="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+                    <div class="max-w-2xl">
+                        <div class="mb-4 flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.16em] text-white">
+                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>
+                                Sistem Monitoring Sekolah
+                            </span>
+
+                            <span
+                                v-if="props.isIctAdmin"
+                                class="rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-[10px] font-semibold text-white"
+                            >
+                                ICT Administrator
+                            </span>
+                        </div>
+
+                        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl lg:text-[34px]">
+                            Dashboard Akademik
+                        </h1>
+
+                        <p class="mt-2 max-w-xl text-sm leading-6 text-blue-50">
+                            Pusat informasi kehadiran dan perkembangan status pembelajaran siswa.
+                            Pantau ringkasan data sekolah dengan lebih mudah.
+                        </p>
+                    </div>
+
+                    <div class="flex w-fit items-center gap-3 rounded-2xl border border-white/25 bg-white/15 px-4 py-3 backdrop-blur-sm">
+                        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 text-xl">
+                            📅
+                        </div>
+
+                        <div>
+                            <p class="text-[10px] font-semibold uppercase tracking-[.14em] text-blue-100">
+                                Hari Ini
+                            </p>
+                            <p class="mt-1 text-sm font-semibold capitalize text-white">
+                                {{ tanggalHariIni }}
+                            </p>
+                        </div>
                     </div>
                 </div>
-                <div class="mt-4 flex items-baseline gap-2">
-                    <span class="text-3xl font-extrabold tracking-tight text-slate-900">{{ statistik?.total_masuk ?? 0 }}</span>
-                    <span class="text-xs font-medium text-slate-500">Siswa</span>
-                </div>
-            </div>
 
-            <!-- Tepat Waktu -->
-            <div class="relative overflow-hidden rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition-all hover:shadow-md">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Tepat Waktu</span>
-                    <div class="rounded-xl bg-emerald-50 p-2.5 text-emerald-600">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div class="mt-7 grid grid-cols-2 gap-3 border-t border-white/25 pt-5 sm:flex sm:gap-8">
+                    <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-blue-100">
+                            Total Absensi
+                        </p>
+                        <p class="mt-1 text-2xl font-bold">
+                            {{ formatAngka(props.statistik.total_masuk) }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-blue-100">
+                            Tepat Waktu
+                        </p>
+                        <p class="mt-1 text-2xl font-bold">
+                            {{ formatAngka(props.statistik.hadir_tepat_waktu) }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-blue-100">
+                            Sudah Pulang
+                        </p>
+                        <p class="mt-1 text-2xl font-bold">
+                            {{ formatAngka(props.statistik.sudah_pulang) }}
+                        </p>
                     </div>
                 </div>
-                <div class="mt-4 flex items-baseline gap-2">
-                    <span class="text-3xl font-extrabold tracking-tight text-emerald-700">{{ statistik?.hadir_tepat_waktu ?? 0 }}</span>
-                    <span class="text-xs font-semibold text-emerald-600">({{ tepatWaktuPct }}%)</span>
-                </div>
-            </div>
+            </header>
 
-            <!-- Terlambat -->
-            <div class="relative overflow-hidden rounded-2xl border border-amber-100 bg-white p-5 shadow-sm transition-all hover:shadow-md">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Terlambat</span>
-                    <div class="rounded-xl bg-amber-50 p-2.5 text-amber-600">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <!-- STATISTIK ABSENSI -->
+            <section>
+                <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <p class="text-[10px] font-bold uppercase tracking-[.16em] text-blue-600">
+                            Ringkasan Harian
+                        </p>
+                        <h2 class="mt-1 text-lg font-bold tracking-tight text-slate-900">
+                            Statistik Kehadiran
+                        </h2>
+                        <p class="mt-1 text-xs text-slate-500">
+                            Rincian catatan absensi berdasarkan status dan waktu pulang.
+                        </p>
                     </div>
-                </div>
-                <div class="mt-4 flex items-baseline gap-2">
-                    <span class="text-3xl font-extrabold tracking-tight text-amber-700">{{ statistik?.terlambat ?? 0 }}</span>
-                    <span class="text-xs font-semibold text-amber-600">({{ terlambatPct }}%)</span>
-                </div>
-            </div>
 
-            <!-- Izin -->
-            <div class="relative overflow-hidden rounded-2xl border border-blue-100 bg-white p-5 shadow-sm transition-all hover:shadow-md">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Izin</span>
-                    <div class="rounded-xl bg-blue-50 p-2.5 text-blue-600">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span class="mt-2 w-fit rounded-lg border border-blue-100 bg-white px-3 py-2 text-[11px] font-medium text-slate-500 shadow-sm sm:mt-0">
+                        Data hari ini
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <article
+                        v-for="card in kartuStatistik"
+                        :key="card.label"
+                        class="group rounded-2xl border border-blue-100/80 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md hover:shadow-blue-100 sm:p-5"
+                    >
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-500">
+                                    {{ card.label }}
+                                </p>
+                                <p class="mt-2 text-[30px] font-bold leading-none tracking-tight text-slate-900">
+                                    {{ formatAngka(card.value) }}
+                                </p>
+                            </div>
+
+                            <div
+                                class="flex h-10 w-10 items-center justify-center rounded-xl text-lg font-bold transition group-hover:scale-105"
+                                :class="colorCard[card.color]"
+                            >
+                                {{ card.icon }}
+                            </div>
+                        </div>
+
+                        <div class="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3">
+                            <span
+                                class="h-1.5 w-1.5 rounded-full"
+                                :class="colorDot[card.color]"
+                            ></span>
+                            <p class="text-[11px] font-medium text-slate-400">
+                                {{ card.description }}
+                            </p>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <!-- DEMOGRAFI SISWA -->
+            <section class="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,.8fr)]">
+
+                <!-- GRAFIK STATUS SISWA -->
+                <article class="min-w-0 rounded-2xl border border-blue-100/80 bg-white p-5 shadow-sm sm:p-6">
+                    <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <p class="text-[10px] font-bold uppercase tracking-[.15em] text-blue-600">
+                                Data Siswa
+                            </p>
+                            <h2 class="mt-1 text-base font-bold text-slate-900">
+                                Demografi Status Siswa
+                            </h2>
+                            <p class="mt-1 text-xs leading-5 text-slate-500">
+                                Jumlah siswa berdasarkan status pembelajaran pada tahun ajaran yang ditampilkan.
+                            </p>
+                        </div>
+
+                        <span class="rounded-lg bg-blue-50 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-blue-600">
+                            {{ props.grafikStatusSiswa.length }} Tahun Ajaran
+                        </span>
                     </div>
-                </div>
-                <div class="mt-4 flex items-baseline gap-2">
-                    <span class="text-3xl font-extrabold tracking-tight text-blue-700">{{ statistik?.izin ?? 0 }}</span>
-                    <span class="text-xs font-semibold text-blue-600">({{ izinPct }}%)</span>
-                </div>
-            </div>
 
-            <!-- Sakit -->
-            <div class="relative overflow-hidden rounded-2xl border border-purple-100 bg-white p-5 shadow-sm transition-all hover:shadow-md">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-purple-600">Sakit</span>
-                    <div class="rounded-xl bg-purple-50 p-2.5 text-purple-600">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+                    <div
+                        v-if="props.grafikStatusSiswa.length"
+                        class="relative h-[310px] w-full sm:h-[350px]"
+                    >
+                        <Bar
+                            :data="statusChartData"
+                            :options="statusChartOptions"
+                        />
                     </div>
-                </div>
-                <div class="mt-4 flex items-baseline gap-2">
-                    <span class="text-3xl font-extrabold tracking-tight text-purple-700">{{ statistik?.sakit ?? 0 }}</span>
-                    <span class="text-xs font-semibold text-purple-600">({{ sakitPct }}%)</span>
-                </div>
-            </div>
 
-            <!-- Alpa -->
-            <div class="relative overflow-hidden rounded-2xl border border-rose-100 bg-white p-5 shadow-sm transition-all hover:shadow-md">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Alpa</span>
-                    <div class="rounded-xl bg-rose-50 p-2.5 text-rose-600">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <div
+                        v-else
+                        class="flex h-[310px] flex-col items-center justify-center rounded-xl bg-blue-50/50 text-center"
+                    >
+                        <span class="text-3xl">📊</span>
+                        <p class="mt-3 text-sm font-semibold text-slate-600">
+                            Data status siswa belum tersedia
+                        </p>
+                        <p class="mt-1 max-w-xs text-xs leading-5 text-slate-400">
+                            Pastikan tahun ajaran sudah tersedia dan data siswa telah tercatat.
+                        </p>
                     </div>
-                </div>
-                <div class="mt-4 flex items-baseline gap-2">
-                    <span class="text-3xl font-extrabold tracking-tight text-rose-700">{{ statistik?.alpa ?? 0 }}</span>
-                    <span class="text-xs font-semibold text-rose-600">({{ alpaPct }}%)</span>
-                </div>
-            </div>
+                </article>
 
-            <!-- Sudah Pulang -->
-            <div class="relative overflow-hidden rounded-2xl border border-sky-100 bg-white p-5 shadow-sm transition-all hover:shadow-md">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-sky-600">Sudah Pulang</span>
-                    <div class="rounded-xl bg-sky-50 p-2.5 text-sky-600">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                    </div>
-                </div>
-                <div class="mt-4 flex items-baseline gap-2">
-                    <span class="text-3xl font-extrabold tracking-tight text-sky-700">{{ statistik?.sudah_pulang ?? 0 }}</span>
-                    <span class="text-xs font-medium text-slate-500">Siswa</span>
-                </div>
-            </div>
+                <!-- KOMPOSISI SISWA -->
+                <article class="rounded-2xl border border-blue-100/80 bg-white p-5 shadow-sm sm:p-6">
+                    <p class="text-[10px] font-bold uppercase tracking-[.15em] text-blue-600">
+                        Rincian Status
+                    </p>
 
-            <!-- Belum Pulang -->
-            <div class="relative overflow-hidden rounded-2xl border border-orange-100 bg-white p-5 shadow-sm transition-all hover:shadow-md">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-orange-600">Belum Pulang</span>
-                    <div class="rounded-xl bg-orange-50 p-2.5 text-orange-600">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    </div>
-                </div>
-                <div class="mt-4 flex items-baseline gap-2">
-                    <span class="text-3xl font-extrabold tracking-tight text-orange-700">{{ statistik?.belum_pulang ?? 0 }}</span>
-                    <span class="text-xs font-medium text-slate-500">Siswa</span>
-                </div>
-            </div>
-        </div>
+                    <h2 class="mt-1 text-base font-bold text-slate-900">
+                        Komposisi Siswa
+                    </h2>
 
-        <!-- Activity Table Card -->
-        <div class="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
-            <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-                <h3 class="font-bold text-slate-800">Log Presensi Terbaru Hari Ini</h3>
-                <Link href="/absensi" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition">Lihat Semua →</Link>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm text-slate-600">
-                    <thead class="bg-slate-50/70 text-xs uppercase tracking-wider text-slate-400">
-                        <tr>
-                            <th class="px-6 py-3">Tanggal / Waktu Masuk</th>
-                            <th class="px-6 py-3">Waktu Pulang</th>
-                            <th class="px-6 py-3">NISN</th>
-                            <th class="px-6 py-3">Nama Siswa</th>
-                            <th class="px-6 py-3">Kelas & Jurusan</th>
-                            <th class="px-6 py-3">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        <tr v-for="log in logTerbaru" :key="log.id" class="hover:bg-slate-50/50 transition">
-                            <!-- Tanggal & Waktu Masuk -->
-                            <td class="px-6 py-4">
-                                <div class="font-mono text-xs font-semibold text-slate-700">
-                                    {{ formatWaktu(log.waktu_masuk) }}
+                    <p class="mt-1 text-xs leading-5 text-slate-500">
+                        {{ statusPertama.tahun_ajaran }}
+                    </p>
+
+                    <div v-if="props.grafikStatusSiswa.length" class="mt-6">
+                        <div class="flex items-end justify-between">
+                            <div>
+                                <p class="text-xs text-slate-400">
+                                    Total kategori siswa (di luar lulus)
+                                </p>
+                                <p class="mt-1 text-3xl font-bold tracking-tight text-slate-900">
+                                    {{ formatAngka(totalSiswa) }}
+                                </p>
+                            </div>
+
+                            <span class="rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-semibold text-blue-600">
+                                Siswa
+                            </span>
+                        </div>
+
+                        <!-- Progress komposisi -->
+                        <div class="mt-5 flex h-2.5 overflow-hidden rounded-full bg-slate-100">
+                            <div
+                                v-for="item in rincianStatus"
+                                :key="item.label"
+                                :style="{
+                                    width: `${totalSiswa ? (item.value / totalSiswa) * 100 : 0}%`
+                                }"
+                                :class="item.color"
+                                class="h-full transition-all"
+                            ></div>
+                        </div>
+
+                        <!-- Rincian kategori -->
+                        <div class="mt-6 space-y-4">
+                            <div
+                                v-for="item in rincianStatus"
+                                :key="item.label"
+                                class="flex items-center justify-between gap-3"
+                            >
+                                <div class="flex min-w-0 items-center gap-2.5">
+                                    <span
+                                        class="h-2.5 w-2.5 shrink-0 rounded-full"
+                                        :class="item.color"
+                                    ></span>
+                                    <span class="truncate text-xs font-medium text-slate-600">
+                                        {{ item.label }}
+                                    </span>
                                 </div>
-                                <div class="text-[11px] text-slate-400">
-                                    {{ formatTanggal(log.waktu_masuk) }}
-                                </div>
-                            </td>
-                            <!-- Waktu Pulang -->
-                            <td class="px-6 py-4">
-                                <div v-if="log.waktu_pulang">
-                                    <div class="font-mono text-xs font-semibold text-sky-700">
-                                        {{ formatWaktu(log.waktu_pulang) }}
-                                    </div>
-                                    <div class="text-[11px] text-slate-400">
-                                        {{ formatTanggal(log.waktu_pulang) }}
-                                    </div>
-                                </div>
-                                <span v-else class="inline-flex items-center rounded-md bg-orange-50 px-2 py-1 text-[11px] font-medium text-orange-600 ring-1 ring-inset ring-orange-500/10">
-                                    Belum Pulang
+
+                                <span class="text-xs font-bold tabular-nums text-slate-900">
+                                    {{ formatAngka(item.value) }}
                                 </span>
-                            </td>
-                            <td class="px-6 py-4 font-mono text-xs text-slate-500">
-                                {{ log.siswa?.nisn || '-' }}
-                            </td>
-                            <td class="px-6 py-4 font-medium text-slate-900">
-                                {{ log.siswa?.nama || '-' }}
-                            </td>
-                            <td class="px-6 py-4 text-slate-500">
-                                <template v-if="log.siswa?.kelas || log.siswa?.jurusan">
-                                    <span class="font-medium text-slate-700">{{ log.siswa?.kelas?.nama || '-' }}</span>
-                                    <span class="mx-1.5 text-slate-300">•</span>
-                                    <span class="text-slate-500">{{ log.siswa?.jurusan?.kode || '-' }}</span>
-                                </template>
-                                <template v-else>-</template>
-                            </td>
-                            <td class="px-6 py-4">
-                                <span 
-                                    :class="{
-                                        'bg-emerald-50 text-emerald-700 border-emerald-200': log.status === 'hadir',
-                                        'bg-amber-50 text-amber-700 border-amber-200': log.status === 'terlambat',
-                                        'bg-blue-50 text-blue-700 border-blue-200': log.status === 'izin',
-                                        'bg-purple-50 text-purple-700 border-purple-200': log.status === 'sakit',
-                                        'bg-rose-50 text-rose-700 border-rose-200': log.status === 'alpa'
-                                    }"
-                                    class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold capitalize shadow-2xs"
-                                >
-                                    {{ log.status }}
-                                </span>
-                            </td>
-                        </tr>
-                        <tr v-if="!logTerbaru?.length">
-                            <td colspan="6" class="px-6 py-12 text-center text-slate-400">
-                                <div class="flex flex-col items-center justify-center gap-2">
-                                    <svg class="h-8 w-8 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                    <p class="text-sm font-medium">Belum ada aktivitas presensi terdeteksi hari ini.</p>
+                            </div>
+                        </div>
+
+                        <!-- Total lulus dipisahkan -->
+                        <div class="mt-6 border-t border-slate-100 pt-5">
+                            <div class="flex items-center justify-between rounded-xl bg-emerald-50 p-4">
+                                <div>
+                                    <p class="text-sm font-semibold text-emerald-700">
+                                        Total Siswa Lulus
+                                    </p>
+                                    <p class="mt-1 text-xs text-emerald-600">
+                                        Lulus dan tamat
+                                    </p>
                                 </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+                                <span class="text-2xl font-bold text-emerald-700">
+                                    {{ formatAngka(statusPertama.total_lulus) }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        v-else
+                        class="mt-6 rounded-xl bg-blue-50/50 px-4 py-8 text-center"
+                    >
+                        <p class="text-sm font-semibold text-slate-600">
+                            Belum ada rincian siswa
+                        </p>
+                        <p class="mt-1 text-xs text-slate-400">
+                            Rincian akan muncul setelah data tersedia.
+                        </p>
+                    </div>
+                </article>
+            </section>
+
+            <!-- TREN ABSENSI -->
+            <section>
+                <article class="rounded-2xl border border-blue-100/80 bg-white p-5 shadow-sm sm:p-6">
+                    <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <p class="text-[10px] font-bold uppercase tracking-[.15em] text-blue-600">
+                                Pemantauan Kehadiran
+                            </p>
+                            <h2 class="mt-1 text-base font-bold text-slate-900">
+                                Tren Absensi Harian
+                            </h2>
+                            <p class="mt-1 text-xs leading-5 text-slate-500">
+                                Perbandingan hadir, terlambat, izin, sakit, dan alpa selama tujuh hari terakhir.
+                            </p>
+                        </div>
+
+                        <span class="rounded-lg bg-sky-50 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-sky-700">
+                            7 Hari Terakhir
+                        </span>
+                    </div>
+
+                    <div
+                        v-if="props.grafikAbsensiHarian.length"
+                        class="relative h-[300px] w-full sm:h-[350px]"
+                    >
+                        <Line
+                            :data="attendanceChartData"
+                            :options="attendanceChartOptions"
+                        />
+                    </div>
+
+                    <div
+                        v-else
+                        class="flex h-[300px] flex-col items-center justify-center rounded-xl bg-blue-50/50 text-center"
+                    >
+                        <span class="text-3xl">📈</span>
+                        <p class="mt-3 text-sm font-semibold text-slate-600">
+                            Data tren absensi belum tersedia
+                        </p>
+                        <p class="mt-1 text-xs text-slate-400">
+                            Grafik akan tampil setelah terdapat catatan absensi.
+                        </p>
+                    </div>
+                </article>
+            </section>
+
+            <!-- FOOTER -->
+            <footer class="flex flex-col items-center justify-between gap-2 border-t border-blue-100 pt-5 pb-2 text-[11px] text-slate-400 sm:flex-row">
+                <span>
+                    Dashboard Akademik · Sistem Monitoring Sekolah
+                </span>
+                <span>
+                    Informasi ditampilkan berdasarkan data dari sistem.
+                </span>
+            </footer>
         </div>
-    </div>
+    </main>
 </template>

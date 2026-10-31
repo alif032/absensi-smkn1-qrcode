@@ -263,6 +263,7 @@ const saveInlinePhone = (siswaId) => {
                     <option value="pindah">Status: Pindah / Mutasi</option>
                     <option value="mengundurkan diri">Status: Mengundurkan Diri</option>
                     <option value="keluar">Status: Keluar / DO</option>
+                    <option value="pkl">Status: PKL / Magang / Prakerin</option>
                     <option value="lulus">Status: Lulus (Alumni)</option>
                 </select>
             </div>
@@ -402,6 +403,8 @@ const saveInlinePhone = (siswaId) => {
                                             siswa.status === 'keluar' || siswa.status === 'mengundurkan diri',
                                         'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300':
                                             siswa.status === 'lulus',
+                                        'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300':
+                                            siswa.status === 'pkl'
                                     }"
                                 >
                                     {{ siswa.status }}

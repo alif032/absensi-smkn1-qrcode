@@ -26,19 +26,19 @@ class SiswaRepository implements SiswaRepositoryInterface
                 $search = trim($filters['search']);
                 $query->where(function ($q) use ($search) {
                     $q->where('nama', 'like', "%{$search}%")
-                      ->orWhere('nisn', 'like', "%{$search}%")
-                      ->orWhere('nis', 'like', "%{$search}%")
-                      ->orWhereHas('kelas', function ($kQuery) use ($search) {
-                          $kQuery->where('nama', 'like', "%{$search}%")
-                                 ->orWhereHas('konsentrasiKeahlian', function ($kkQuery) use ($search) {
-                                     $kkQuery->where('nama', 'like', "%{$search}%")
-                                             ->orWhere('kode', 'like', "%{$search}%")
-                                             ->orWhereHas('programKeahlian', function ($pkQuery) use ($search) {
-                                                 $pkQuery->where('nama', 'like', "%{$search}%")
-                                                         ->orWhere('kode', 'like', "%{$search}%");
-                                             });
-                                 });
-                      });
+                        ->orWhere('nisn', 'like', "%{$search}%")
+                        ->orWhere('nis', 'like', "%{$search}%")
+                        ->orWhereHas('kelas', function ($kQuery) use ($search) {
+                            $kQuery->where('nama', 'like', "%{$search}%")
+                                ->orWhereHas('konsentrasiKeahlian', function ($kkQuery) use ($search) {
+                                    $kkQuery->where('nama', 'like', "%{$search}%")
+                                        ->orWhere('kode', 'like', "%{$search}%")
+                                        ->orWhereHas('programKeahlian', function ($pkQuery) use ($search) {
+                                            $pkQuery->where('nama', 'like', "%{$search}%")
+                                                ->orWhere('kode', 'like', "%{$search}%");
+                                        });
+                                });
+                        });
                 });
             })
             ->when(!empty($filters['kelas_id']), function ($query) use ($filters) {
@@ -118,10 +118,10 @@ class SiswaRepository implements SiswaRepositoryInterface
 
         $summary = [
             'program_count' => 0,
-            'rombel_count'  => 0,
-            'siswa_count'   => 0,
+            'rombel_count' => 0,
+            'siswa_count' => 0,
             'pegawai_count' => 0,
-            'anomalies'     => [],
+            'anomalies' => [],
         ];
 
         // 1. Jalankan Sheet Program & Konsentrasi Keahlian TERLEBIH DAHULU agar seluruh Rombel X, XI, XII terbentuk
@@ -232,14 +232,14 @@ class SiswaRepository implements SiswaRepositoryInterface
         $maxScan = min(10, count($rowsArray));
 
         $colMap = [
-            'bidang'      => null,
-            'program'     => null,
-            'kode_pk'     => null,
+            'bidang' => null,
+            'program' => null,
+            'kode_pk' => null,
             'konsentrasi' => null,
-            'kode_kk'     => null,
-            'x'           => null,
-            'xi'          => null,
-            'xii'         => null,
+            'kode_kk' => null,
+            'x' => null,
+            'xi' => null,
+            'xii' => null,
         ];
 
         $firstHeaderRow = null;
@@ -346,7 +346,7 @@ class SiswaRepository implements SiswaRepositoryInterface
                     ['kode' => $kodePkFinal],
                     [
                         'bidang_keahlian_id' => $bidang->id,
-                        'nama'               => $namaProgramFinal,
+                        'nama' => $namaProgramFinal,
                     ]
                 );
 
@@ -355,7 +355,7 @@ class SiswaRepository implements SiswaRepositoryInterface
                     ['kode' => substr($kodeKk, 0, 15)],
                     [
                         'program_keahlian_id' => $program->id,
-                        'nama'                => $namaKonsentrasi ?: $kodeKk,
+                        'nama' => $namaKonsentrasi ?: $kodeKk,
                     ]
                 );
 
@@ -372,7 +372,7 @@ class SiswaRepository implements SiswaRepositoryInterface
                     \App\Models\Kelas::updateOrCreate(
                         [
                             'tingkat' => 'X',
-                            'nama'    => $namaKelasX,
+                            'nama' => $namaKelasX,
                         ],
                         [
                             'konsentrasi_keahlian_id' => $konsentrasi->id,
@@ -390,7 +390,7 @@ class SiswaRepository implements SiswaRepositoryInterface
                         \App\Models\Kelas::updateOrCreate(
                             [
                                 'tingkat' => $tingkatLabel,
-                                'nama'    => $namaKelas,
+                                'nama' => $namaKelas,
                             ],
                             [
                                 'konsentrasi_keahlian_id' => $konsentrasi->id,
@@ -413,21 +413,21 @@ class SiswaRepository implements SiswaRepositoryInterface
 
         $headerRowIdx = null;
         $colMap = [
-            'nis'           => null,
-            'nisn'          => null,
-            'kelas'         => null,
-            'nama'          => null,
-            'jk'            => null,
-            'tempat_lahir'  => null,
+            'nis' => null,
+            'nisn' => null,
+            'kelas' => null,
+            'nama' => null,
+            'jk' => null,
+            'tempat_lahir' => null,
             'tanggal_lahir' => null,
-            'agama'         => null,
-            'no_hp_ortu'    => null,
-            'status'        => null,
+            'agama' => null,
+            'no_hp_ortu' => null,
+            'status' => null,
         ];
 
         for ($r = 0; $r < $maxScan; $r++) {
             $row = is_array($rowsArray[$r]) ? $rowsArray[$r] : $rowsArray[$r]->toArray();
-            $normalized = array_map(fn ($v) => strtolower(trim(preg_replace('/\s+/', ' ', (string) $v))), $row);
+            $normalized = array_map(fn($v) => strtolower(trim(preg_replace('/\s+/', ' ', (string) $v))), $row);
 
             if (in_array('nisn', $normalized, true) || (in_array('nis', $normalized, true) && in_array('nama', $normalized, true))) {
                 $headerRowIdx = $r;
@@ -578,15 +578,15 @@ class SiswaRepository implements SiswaRepositoryInterface
                     Siswa::updateOrCreate(
                         ['nisn' => $nisn],
                         [
-                            'kelas_id'      => $kelasId,
-                            'nis'           => $nisNullable,
-                            'nama'          => $nama !== '' ? $nama : "Siswa {$nisn}",
+                            'kelas_id' => $kelasId,
+                            'nis' => $nisNullable,
+                            'nama' => $nama !== '' ? $nama : "Siswa {$nisn}",
                             'jenis_kelamin' => $jenisKelamin,
-                            'tempat_lahir'  => substr($tempatLahir, 0, 100),
+                            'tempat_lahir' => substr($tempatLahir, 0, 100),
                             'tanggal_lahir' => $tanggalLahir,
-                            'agama'         => substr($agama, 0, 20),
-                            'no_hp_ortu'    => $noHpOrtu !== '' ? substr((string) $noHpOrtu, 0, 20) : null,
-                            'status'        => $statusFinal,
+                            'agama' => substr($agama, 0, 20),
+                            'no_hp_ortu' => $noHpOrtu !== '' ? substr((string) $noHpOrtu, 0, 20) : null,
+                            'status' => $statusFinal,
                         ]
                     );
 
@@ -610,22 +610,32 @@ class SiswaRepository implements SiswaRepositoryInterface
             return 'aktif';
         }
 
-        // 1. Deteksi kata kunci Pindah / Mutasi (Contoh: "Pindah ke SMK...")
+        // 1. Deteksi kata kunci PKL / Magang / Prakerin
+        if (preg_match('/(pkl|magang|prakerin|praktik\s*kerja)/i', $clean)) {
+            return 'pkl';
+        }
+
+        // 2. Deteksi kata kunci Lulus
+        if (preg_match('/(lulus|tamat)/i', $clean)) {
+            return 'lulus';
+        }
+
+        // 3. Deteksi kata kunci Pindah / Mutasi (Contoh: "Pindah ke SMK...")
         if (preg_match('/(pindah|mutasi)/i', $clean)) {
             return 'pindah';
         }
 
-        // 2. Deteksi kata kunci Mengundurkan Diri / Berhenti
+        // 4. Deteksi kata kunci Mengundurkan Diri / Berhenti
         if (preg_match('/(undur|mengundurkan|berhenti)/i', $clean)) {
             return 'mengundurkan diri';
         }
 
-        // 3. Deteksi kata kunci Keluar / DO / Non-Aktif / Meninggal
-        if (preg_match('/(keluar|drop\s*out|\bdo\b|dikeluarkan|non\s*aktif|tidak\s*aktif|meninggal|wafat|lulus)/i', $clean)) {
+        // 5. Deteksi kata kunci Keluar / DO / Non-Aktif / Meninggal
+        if (preg_match('/(keluar|drop\s*out|\bdo\b|dikeluarkan|non\s*aktif|tidak\s*aktif|meninggal|wafat)/i', $clean)) {
             return 'keluar';
         }
 
-        // 4. Jika kolom status berisi kalimat panjang selain "aktif" (misal nama sekolah tujuan langsung), kategorikan sebagai 'pindah'
+        // 6. Jika kolom status berisi kalimat panjang selain di atas (misal nama sekolah tujuan), kategorikan sebagai 'pindah'
         return 'pindah';
     }
 
@@ -683,7 +693,7 @@ class SiswaRepository implements SiswaRepositoryInterface
         $kelasBaru = \App\Models\Kelas::firstOrCreate(
             [
                 'tingkat' => $tingkat,
-                'nama'    => $normalizedRoman,
+                'nama' => $normalizedRoman,
             ],
             [
                 'konsentrasi_keahlian_id' => $konsentrasi->id,
@@ -706,15 +716,15 @@ class SiswaRepository implements SiswaRepositoryInterface
         $maxScan = min(10, count($rowsArray));
 
         $colMap = [
-            'kode_pegawai'   => null,
-            'nama'           => null,
+            'kode_pegawai' => null,
+            'nama' => null,
             'status_pegawai' => null,
-            'tipe_pegawai'   => null,
+            'tipe_pegawai' => null,
         ];
 
         for ($r = 0; $r < $maxScan; $r++) {
             $row = is_array($rowsArray[$r]) ? $rowsArray[$r] : $rowsArray[$r]->toArray();
-            $normalized = array_map(fn ($v) => strtolower(trim(preg_replace('/\s+/', ' ', (string) $v))), $row);
+            $normalized = array_map(fn($v) => strtolower(trim(preg_replace('/\s+/', ' ', (string) $v))), $row);
 
             $joined = implode(' | ', $normalized);
             if (
@@ -776,9 +786,9 @@ class SiswaRepository implements SiswaRepositoryInterface
                 \App\Models\Pegawai::updateOrCreate(
                     ['kode_pegawai' => substr($kodePegawai, 0, 30)],
                     [
-                        'nama'           => $nama !== '' ? $nama : "Pegawai {$kodePegawai}",
+                        'nama' => $nama !== '' ? $nama : "Pegawai {$kodePegawai}",
                         'status_pegawai' => $statusPegawai !== '' ? substr($statusPegawai, 0, 50) : null,
-                        'tipe_pegawai'   => $tipePegawai !== '' ? substr($tipePegawai, 0, 50) : null,
+                        'tipe_pegawai' => $tipePegawai !== '' ? substr($tipePegawai, 0, 50) : null,
                     ]
                 );
 

@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('siswas_id')->constrained('siswas')->cascadeOnDelete();
             $table->foreignId('kelas_id')->constrained('kelas')->cascadeOnDelete();
             $table->foreignId('tahun_ajaran_id')->constrained('tahun_ajarans')->cascadeOnDelete();
-            $table->enum('status_pembelajaran', ['aktif', 'naik_kelas', 'tinggal_kelas', 'lulus', 'pindah'])->default('aktif');
+            $table->enum('status_pembelajaran', ['aktif', 'naik_kelas', 'tinggal_kelas', 'lulus', 'pindah', 'pkl'])->default('aktif');
             $table->timestamps();
             $table->unique(['siswas_id', 'tahun_ajaran_id'], 'riwayat_siswa_tahun_unique');
         });

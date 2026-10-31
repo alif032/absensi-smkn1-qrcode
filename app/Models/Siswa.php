@@ -23,6 +23,9 @@ class Siswa extends Model
         'agama',
         'no_hp_ortu',
         'status',
+        'tempat_pkl',
+        'tanggal_mulai_pkl',
+        'tanggal_selesai_pkl',
     ];
 
     public function kelas(): BelongsTo

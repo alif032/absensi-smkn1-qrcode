@@ -156,17 +156,25 @@ Route::middleware([
             Route::get('/riwayat-kelas', [Controllers\Akademik\RiwayatKelasController::class, 'index'])->name('riwayat.index');
             Route::get('/riwayat-kelas/get-siswa', [Controllers\Akademik\RiwayatKelasController::class, 'getSiswaByKelas'])->name('riwayat.get-siswa');
             Route::post('/riwayat-kelas/proses', [Controllers\Akademik\RiwayatKelasController::class, 'prosesKenaikan'])->name('riwayat.proses');
-            });
-            
-        // 6. Alumni (Daftar Siswa yang Sudah Lulus)
-        Route::middleware('permission:alumni.manage')->group(function () {
-            Route::get('/alumni', [App\Http\Controllers\Akademik\AlumniController::class, 'index'])->name('alumni.index');
-            Route::get('/alumni/{id}', [App\Http\Controllers\Akademik\AlumniController::class, 'show'])->name('alumni.show');
-            Route::put('/alumni/{id}', [App\Http\Controllers\Akademik\AlumniController::class, 'update'])->name('alumni.update');
-            Route::delete('/alumni/{id}', [App\Http\Controllers\Akademik\AlumniController::class, 'destroy'])->name('alumni.destroy');
         });
 
-        // 7. Data Pegawai & Penugasan Jabatan (Kaprog, Ketua Konsentrasi, Wali Kelas)
+        // 6. Alumni (Daftar Siswa yang Sudah Lulus)
+        Route::middleware('permission:alumni.manage')->group(function () {
+            Route::get('/alumni', [Controllers\Akademik\AlumniController::class, 'index'])->name('alumni.index');
+            Route::get('/alumni/{id}', [Controllers\Akademik\AlumniController::class, 'show'])->name('alumni.show');
+            Route::put('/alumni/{id}', [Controllers\Akademik\AlumniController::class, 'update'])->name('alumni.update');
+            Route::delete('/alumni/{id}', [Controllers\Akademik\AlumniController::class, 'destroy'])->name('alumni.destroy');
+        });
+
+        // 7. PKL (Daftar Siswa yang Sedang PKL)
+        Route::middleware('permission:pkl.manage')->group(function () {
+            Route::get('/pkl', [Controllers\Akademik\PklController::class, 'index'])->name('pkl.index');
+            Route::get('/pkl/search-siswa-aktif', [Controllers\Akademik\PklController::class, 'searchSiswaAktif'])->name('pkl.search-siswa-aktif');
+            Route::post('/pkl/proses', [Controllers\Akademik\PklController::class, 'store'])->name('pkl.store');
+            Route::delete('/pkl/{id}', [Controllers\Akademik\PklController::class, 'destroy'])->name('pkl.destroy');
+        });
+
+        // 8. Data Pegawai & Penugasan Jabatan (Kaprog, Ketua Konsentrasi, Wali Kelas)
         Route::middleware('permission:pegawai.manage')->group(function () {
             Route::get('/pegawai', [Controllers\Akademik\PegawaiController::class, 'index'])->name('pegawai.index');
             Route::post('/pegawai', [Controllers\Akademik\PegawaiController::class, 'store'])->name('pegawai.store');
