@@ -33,6 +33,7 @@ class AbsensiExport implements FromCollection, WithHeadings, WithMapping
     {
         return [
             'NISN',
+            'NIS',
             'Nama Siswa',
             'Kelas',
             'Tanggal',
@@ -48,8 +49,9 @@ class AbsensiExport implements FromCollection, WithHeadings, WithMapping
     {
         return [
             $absensi->siswa->nisn ?? '-',
+            $absensi->siswa->nis ?? '-',
             $absensi->siswa->nama ?? '-',
-            $absensi->siswa->kelas->nama_kelas ?? '-',
+            $absensi->siswa?->kelas?->nama ?? '-',
             $absensi->waktu_masuk ? $absensi->waktu_masuk->format('Y-m-d') : '-',
             $absensi->waktu_masuk ? $absensi->waktu_masuk->format('H:i') : '-',
             $absensi->waktu_pulang ? $absensi->waktu_pulang->format('H:i') : '-',
