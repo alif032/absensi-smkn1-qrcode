@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { ref, watch, computed } from 'vue';
 import { useForm, Head, router, Link } from '@inertiajs/vue3';
 import debounce from 'lodash/debounce';
 
@@ -24,11 +24,70 @@ const selectAll = ref(false);
 
 const form = useForm({
     tahun_ajaran_id: props.tahunAktif?.id || '',
-    status_pembelajaran: 'naik_kelas', // 'naik_kelas' atau 'lulus'
+    status_pembelajaran: 'naik_kelas', // 'naik_kelas', 'tinggal_kelas', atau 'lulus'
     kelas_asal_id: '',
     kelas_tujuan_id: '',
     siswa_ids: [],
 });
+
+// Objek Kelas Asal yang sedang dipilih di modal
+const selectedKelasAsalObj = computed(() => {
+    if (!form.kelas_asal_id) return null;
+    return (props.kelasList || []).find((k) => Number(k.id) === Number(form.kelas_asal_id)) || null;
+});
+
+// Filter cerdas Kelas Asal berdasarkan Aksi:
+// - Jika 'naik_kelas': hanya tampilkan kelas tingkat X dan XI (karena XII tidak bisa naik ke XIII)
+// - Jika 'lulus': hanya tampilkan kelas tingkat XII
+// - Jika 'tinggal_kelas': tampilkan semua tingkat
+const filteredKelasAsalOptions = computed(() => {
+    const all = props.kelasList || [];
+    if (form.status_pembelajaran === 'naik_kelas') {
+        return all.filter((k) => ['X', '10', 'XI', '11'].includes(String(k.tingkat).toUpperCase()));
+    }
+    if (form.status_pembelajaran === 'lulus') {
+        return all.filter((k) => ['XII', '12'].includes(String(k.tingkat).toUpperCase()));
+    }
+    return all;
+});
+
+// Filter cerdas Kelas Tujuan berdasarkan Tingkat Kelas Asal:
+// - Jika Kelas Asal = X dan aksi = 'naik_kelas' -> Kelas Tujuan HANYA tingkat XI
+// - Jika Kelas Asal = XI dan aksi = 'naik_kelas' -> Kelas Tujuan HANYA tingkat XII
+// - Jika aksi = 'tinggal_kelas' -> Kelas Tujuan HANYA tingkat yang sama dengan Kelas Asal
+const filteredKelasTujuanOptions = computed(() => {
+    if (!selectedKelasAsalObj.value) return [];
+    const asalTingkat = String(selectedKelasAsalObj.value.tingkat).toUpperCase();
+    const all = props.kelasList || [];
+
+    if (form.status_pembelajaran === 'naik_kelas') {
+        if (asalTingkat === 'X' || asalTingkat === '10') {
+            return all.filter((k) => ['XI', '11'].includes(String(k.tingkat).toUpperCase()));
+        }
+        if (asalTingkat === 'XI' || asalTingkat === '11') {
+            return all.filter((k) => ['XII', '12'].includes(String(k.tingkat).toUpperCase()));
+        }
+        return [];
+    }
+
+    if (form.status_pembelajaran === 'tinggal_kelas') {
+        return all.filter((k) => String(k.tingkat).toUpperCase() === asalTingkat);
+    }
+
+    return [];
+});
+
+// Reset pilihan kelas asal/tujuan jika aksi status_pembelajaran berubah
+watch(
+    () => form.status_pembelajaran,
+    () => {
+        form.kelas_asal_id = '';
+        form.kelas_tujuan_id = '';
+        daftarSiswa.value = [];
+        form.siswa_ids = [];
+        selectAll.value = false;
+    },
+);
 
 // Watcher Filter & Pencarian Utama (Debounced)
 const handleFilter = debounce(() => {
@@ -45,6 +104,7 @@ watch([selectedTahun, selectedKelasFilter, searchQuery], () => {
 
 // Ambil Data Siswa berdasarkan Kelas Asal
 const fetchSiswaForModal = async () => {
+    form.kelas_tujuan_id = '';
     if (!form.kelas_asal_id) {
         daftarSiswa.value = [];
         return;
@@ -83,22 +143,18 @@ const submitProses = () => {
         return;
     }
 
-    if (form.status_pembelajaran === 'naik_kelas' && !form.kelas_tujuan_id) {
+    if (['naik_kelas', 'tinggal_kelas'].includes(form.status_pembelajaran) && !form.kelas_tujuan_id) {
         alert('Silakan tentukan Kelas Tujuan secara spesifik terlebih dahulu.');
         return;
     }
 
     form.post('/akademik/riwayat-kelas/proses', {
+        preserveScroll: true,
         onSuccess: () => {
             showModal.value = false;
             form.reset();
             daftarSiswa.value = [];
-            alert('Proses berhasil dijalankan!');
         },
-        onError: (err) => {
-            console.error(err);
-            alert('Terjadi kesalahan saat memproses data.');
-        }
     });
 };
 </script>
@@ -118,11 +174,11 @@ const submitProses = () => {
                     href="/akademik/alumni" 
                     class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-semibold rounded-xl text-sm transition shadow-sm"
                 >
-                    🎓 Lihat Buku Induk Alumni
+                    &#127891; Lihat Buku Induk Alumni
                 </Link>
                 <button 
                     @click="showModal = true" 
-                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition shadow-sm shadow-indigo-200"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition shadow-sm shadow-indigo-200 cursor-pointer"
                 >
                     + Proses Kenaikan / Kelulusan
                 </button>
@@ -140,8 +196,8 @@ const submitProses = () => {
                         placeholder="Cari nama atau NISN siswa..." 
                         class="w-full pl-10 pr-4 py-2 bg-gray-50/50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
                     />
-                    <span class="absolute left-3.5 top-2.5 text-gray-400 text-sm">🔍</span>
-                </div>
+                    <span class="absolute left-3.5 top-2.5 text-gray-400 text-sm">&#128269;</span>
+                </div>  
 
                 <select 
                     v-model="selectedTahun" 
@@ -191,9 +247,19 @@ const submitProses = () => {
                             <td class="py-4 px-6 text-center">
                                 <span 
                                     class="px-3 py-1 text-xs font-semibold rounded-full border"
-                                    :class="item.status_pembelajaran === 'lulus' ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'"
+                                    :class="{
+                                        'bg-purple-50 text-purple-700 border-purple-200': item.status_pembelajaran === 'lulus',
+                                        'bg-amber-50 text-amber-700 border-amber-200': item.status_pembelajaran === 'tinggal_kelas',
+                                        'bg-emerald-50 text-emerald-700 border-emerald-200': item.status_pembelajaran !== 'lulus' && item.status_pembelajaran !== 'tinggal_kelas',
+                                    }"
                                 >
-                                    {{ item.status_pembelajaran === 'lulus' ? 'Lulus (Alumni)' : 'Naik Kelas' }}
+                                    {{
+                                        item.status_pembelajaran === 'lulus'
+                                            ? 'Lulus (Alumni)'
+                                            : item.status_pembelajaran === 'tinggal_kelas'
+                                              ? 'Tinggal Kelas / Mutasi Setara'
+                                              : 'Naik Kelas'
+                                    }}
                                 </span>
                             </td>
                         </tr>
@@ -233,10 +299,10 @@ const submitProses = () => {
                 
                 <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
                     <div>
-                        <h3 class="text-lg font-extrabold text-gray-900">Proses Mutasi & Kelulusan Siswa</h3>
-                        <p class="text-xs text-gray-500 mt-0.5">Pilih kelas asal dan tentukan aksi dengan fleksibel.</p>
+                        <h3 class="text-lg font-extrabold text-gray-900">Proses Mutasi, Kenaikan Kelas & Kelulusan</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">Sistem otomatis memvalidasi kesesuaian tingkat (X &rarr; XI, XI &rarr; XII, dan XII &rarr; Lulus).</p>
                     </div>
-                    <button @click="showModal = false" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 font-bold transition">✕</button>
+                    <button @click="showModal = false" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 font-bold transition">&times;</button>
                 </div>
 
                 <div class="p-6 overflow-y-auto space-y-5 flex-1">
@@ -247,34 +313,54 @@ const submitProses = () => {
                             <option value="">Pilih Tahun Ajaran</option>
                             <option v-for="t in tahunAjaranList" :key="t.id" :value="t.id">{{ t.nama }} ({{ t.semester }})</option>
                         </select>
+                        <p v-if="form.errors.tahun_ajaran_id" class="mt-1 text-xs text-rose-500">{{ form.errors.tahun_ajaran_id }}</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Aksi / Status *</label>
+                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Aksi / Status Pembelajaran *</label>
                         <select v-model="form.status_pembelajaran" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition">
-                            <option value="naik_kelas">Naik Kelas (Mutasi ke Kelas Baru)</option>
-                            <option value="lulus">Lulus (Pindah ke Buku Induk Alumni)</option>
+                            <option value="naik_kelas">Naik Kelas (X &rarr; XI atau XI &rarr; XII)</option>
+                            <option value="lulus">Lulus (Khusus Kelas XII &rarr; Buku Induk Alumni)</option>
+                            <option value="tinggal_kelas">Tinggal Kelas / Mutasi Rombel Setara (Tingkat Sama)</option>
                         </select>
+                        <p v-if="form.errors.status_pembelajaran" class="mt-1 text-xs text-rose-500">{{ form.errors.status_pembelajaran }}</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Sumber Kelas Asal *</label>
+                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                            Sumber Kelas Asal *
+                            <span v-if="form.status_pembelajaran === 'naik_kelas'" class="text-indigo-600 font-normal">(Hanya Tingkat X & XI)</span>
+                            <span v-else-if="form.status_pembelajaran === 'lulus'" class="text-purple-600 font-normal">(Hanya Tingkat XII)</span>
+                        </label>
                         <select 
                             v-model="form.kelas_asal_id" 
                             @change="fetchSiswaForModal" 
                             class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
                         >
                             <option value="">Pilih Kelas Asal</option>
-                            <option v-for="k in kelasList" :key="k.id" :value="k.id">{{ k.tingkat }} - {{ k.nama }}</option>
+                            <option v-for="k in filteredKelasAsalOptions" :key="k.id" :value="k.id">{{ k.tingkat }} - {{ k.nama }}</option>
                         </select>
+                        <p v-if="form.errors.kelas_asal_id" class="mt-1 text-xs text-rose-500">{{ form.errors.kelas_asal_id }}</p>
                     </div>
 
-                    <div v-if="form.status_pembelajaran === 'naik_kelas'">
-                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Tentukan Kelas Tujuan Spesifik *</label>
-                        <select v-model="form.kelas_tujuan_id" class="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition">
-                            <option value="">Pilih Kelas Tujuan Secara Tepat</option>
-                            <option v-for="k in kelasList" :key="k.id" :value="k.id">{{ k.tingkat }} - {{ k.nama }}</option>
+                    <div v-if="['naik_kelas', 'tinggal_kelas'].includes(form.status_pembelajaran)">
+                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                            Tentukan Kelas Tujuan Spesifik *
+                            <span v-if="selectedKelasAsalObj && form.status_pembelajaran === 'naik_kelas'" class="text-emerald-600 font-semibold">
+                                (Otomatis disaring ke Tingkat {{ String(selectedKelasAsalObj.tingkat).toUpperCase() === 'X' ? 'XI' : 'XII' }})
+                            </span>
+                        </label>
+                        <select
+                            v-model="form.kelas_tujuan_id"
+                            :disabled="!form.kelas_asal_id"
+                            class="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition disabled:bg-gray-100 disabled:text-gray-400"
+                        >
+                            <option value="">
+                                {{ form.kelas_asal_id ? 'Pilih Kelas Tujuan Secara Tepat' : 'Pilih Kelas Asal terlebih dahulu...' }}
+                            </option>
+                            <option v-for="k in filteredKelasTujuanOptions" :key="k.id" :value="k.id">{{ k.tingkat }} - {{ k.nama }}</option>
                         </select>
+                        <p v-if="form.errors.kelas_tujuan_id" class="mt-1 text-xs text-rose-500">{{ form.errors.kelas_tujuan_id }}</p>
                     </div>
 
                     <div v-if="form.kelas_asal_id" class="space-y-2">

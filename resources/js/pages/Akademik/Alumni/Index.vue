@@ -43,7 +43,7 @@ watch([selectedTahun, searchQuery], () => {
                     href="/akademik/riwayat-kelas" 
                     class="inline-flex items-center gap-2 px-4 py-2.5 bg-gray-50 border border-gray-200 hover:bg-gray-100 text-gray-700 font-semibold rounded-xl text-sm transition shadow-sm"
                 >
-                    ← Kelola Riwayat Kelas
+                    &larr; Kelola Riwayat Kelas
                 </Link>
             </div>
         </div>
@@ -59,7 +59,7 @@ watch([selectedTahun, searchQuery], () => {
                         placeholder="Cari nama atau NISN alumni..." 
                         class="w-full pl-10 pr-4 py-2 bg-gray-50/50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
                     />
-                    <span class="absolute left-3.5 top-2.5 text-gray-400 text-sm">🔍</span>
+                    <span class="absolute left-3.5 top-2.5 text-gray-400 text-sm">&#128269;</span>
                 </div>
 
                 <!-- Dropdown Tahun Ajaran Kelulusan -->
@@ -106,7 +106,7 @@ watch([selectedTahun, searchQuery], () => {
                             </td>
                             <td class="py-4 px-6 text-center">
                                 <span class="px-3 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    • Lulus Resmi
+                                    &bull; Lulus Resmi
                                 </span>
                             </td>
                             <td class="py-4 px-6 text-center space-x-2">

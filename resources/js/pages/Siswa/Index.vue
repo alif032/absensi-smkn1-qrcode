@@ -34,6 +34,7 @@ const selectedStatus = ref(props.filters?.status || 'aktif');
 const showModal = ref(false);
 const isEdit = ref(false);
 const selectedSiswaId = ref(null);
+const initialSiswaStatus = ref('aktif');
 
 const form = useForm({
     nisn: '',
@@ -46,6 +47,32 @@ const form = useForm({
     agama: 'Islam',
     no_hp_ortu: '',
     status: 'aktif',
+});
+
+// Deteksi tingkat kelas yang sedang dipilih di dalam Modal untuk mengunci opsi Lulus & PKL
+const selectedKelasModalObj = computed(() => {
+    if (!form.kelas_id) return null;
+    return (props.kelases || []).find((k) => Number(k.id) === Number(form.kelas_id)) || null;
+});
+
+const modalTingkat = computed(() => {
+    return selectedKelasModalObj.value
+        ? String(selectedKelasModalObj.value.tingkat).toUpperCase().trim()
+        : '';
+});
+
+const canSelectLulusInModal = computed(() => ['XII', '12'].includes(modalTingkat.value));
+const canSelectPklInModal = computed(() => ['XI', '11', 'XII', '12'].includes(modalTingkat.value));
+
+// Jika user mengganti Kelas di modal ke tingkat yang tidak mengizinkan Lulus/PKL, kembalikan status ke 'aktif'
+watch(modalTingkat, (newTingkat) => {
+    if (!newTingkat) return;
+    if (form.status === 'lulus' && !['XII', '12'].includes(newTingkat)) {
+        form.status = 'aktif';
+    }
+    if (form.status === 'pkl' && !['XI', '11', 'XII', '12'].includes(newTingkat)) {
+        form.status = 'aktif';
+    }
 });
 
 // Apply Filter Direct Request to Route GET /siswa
@@ -88,6 +115,7 @@ const resetFilters = () => {
 const openCreateModal = () => {
     isEdit.value = false;
     selectedSiswaId.value = null;
+    initialSiswaStatus.value = 'aktif';
     form.reset();
     form.clearErrors();
     showModal.value = true;
@@ -97,6 +125,7 @@ const openEditModal = (siswa) => {
     if (!siswa) return;
     isEdit.value = true;
     selectedSiswaId.value = siswa.id;
+    initialSiswaStatus.value = siswa.status || 'aktif';
     form.nisn = siswa.nisn || '';
     form.nis = siswa.nis || '';
     form.nama = siswa.nama || '';
@@ -622,12 +651,28 @@ const saveInlinePhone = (siswaId) => {
                             <select
                                 v-model="form.status"
                                 class="w-full rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm dark:text-white"
+                                :class="{ 'border-rose-500': form.errors.status }"
                             >
                                 <option value="aktif">Aktif</option>
+                                <option value="pkl" :disabled="!canSelectPklInModal">
+                                    PKL / Magang / Prakerin {{ !canSelectPklInModal ? '(Khusus Kelas XI & XII)' : '' }}
+                                </option>
                                 <option value="pindah">Pindah / Mutasi</option>
                                 <option value="mengundurkan diri">Mengundurkan Diri</option>
                                 <option value="keluar">Keluar / DO</option>
+                                <option value="lulus" :disabled="!canSelectLulusInModal">
+                                    Lulus / Alumni {{ !canSelectLulusInModal ? '(Terkunci: Hanya untuk Kelas XII)' : '' }}
+                                </option>
                             </select>
+                            <p v-if="form.errors.status" class="mt-1 text-xs font-medium text-rose-500">
+                                {{ form.errors.status }}
+                            </p>
+                            <p
+                                v-if="isEdit && ['pindah', 'keluar', 'mengundurkan diri', 'lulus'].includes(initialSiswaStatus) && form.status === 'aktif'"
+                                class="mt-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-800"
+                            >
+                                Perhatian: Mengubah kembali siswa berstatus <strong>{{ initialSiswaStatus.toUpperCase() }}</strong> menjadi <strong>AKTIF</strong> akan memasukkannya kembali ke daftar wajib presensi harian.
+                            </p>
                         </div>
 
                         <div class="flex justify-end gap-2 pt-3 border-t border-gray-100 dark:border-slate-800">

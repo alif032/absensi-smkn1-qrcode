@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Akademik;
 use App\Http\Controllers\Controller;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
+use App\Support\AcademicScope;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,8 @@ class AlumniController extends Controller
             'kelas.konsentrasiKeahlian.programKeahlian', 
             'riwayatKelas.tahunAjaran'
         ])->where('status', 'lulus');
+
+        AcademicScope::applyToSiswa($query);
 
         // Filter berdasarkan ID Tahun Ajaran Kelulusan secara langsung
         if ($request->filled('tahun_ajaran_id') && $request->tahun_ajaran_id !== '') {
@@ -63,7 +66,7 @@ class AlumniController extends Controller
 
         $validated = $request->validate([
             'nama' => 'required|string|max:255',
-            'nisn' => 'required|string|size:10|unique:siswas,nisn,' . $alumni->id,
+            'nisn' => 'required|string|max:10|unique:siswas,nisn,' . $alumni->id,
             'nis' => 'nullable|string|max:10|unique:siswas,nis,' . $alumni->id,
             'jenis_kelamin' => 'required|in:L,P',
             'tempat_lahir' => 'required|string|max:100',

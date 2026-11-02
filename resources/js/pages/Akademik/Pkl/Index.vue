@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue';
-import { useForm, Head, router } from '@inertiajs/vue3';
+import { useForm, Head, router, Link } from '@inertiajs/vue3';
 import debounce from 'lodash/debounce';
 
 const props = defineProps({
@@ -109,7 +109,7 @@ const tarikSiswa = (id, nama) => {
                     placeholder="Cari nama, NISN, atau tempat PKL..." 
                     class="w-full pl-10 pr-4 py-2.5 bg-gray-50/50 border border-gray-200 rounded-xl text-sm outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition"
                 />
-                <span class="absolute left-3.5 top-3 text-gray-400 text-sm">🔍</span>
+                <span class="absolute left-3.5 top-3 text-gray-400 text-sm">&#128269;</span>
             </div>
             
             <div class="text-xs font-medium text-gray-500">
@@ -182,7 +182,7 @@ const tarikSiswa = (id, nama) => {
                 <div class="flex gap-1">
                     <template v-for="(link, idx) in pklList.links" :key="idx">
                         <component 
-                            :is="link.url ? 'a' : 'span'"
+                            :is="link.url ? Link : 'span'"
                             :href="link.url"
                             v-html="link.label"
                             class="px-3 py-1.5 text-xs rounded-lg border font-medium transition cursor-pointer"
@@ -206,7 +206,7 @@ const tarikSiswa = (id, nama) => {
                         <h3 class="text-lg font-extrabold text-gray-900">Daftarkan Penempatan PKL</h3>
                         <p class="text-xs text-gray-500 mt-0.5">Pilih siswa aktif dan tentukan lokasi magang/industri.</p>
                     </div>
-                    <button @click="showModal = false" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 font-bold text-gray-500 transition flex items-center justify-center">✕</button>
+                    <button @click="showModal = false" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 font-bold text-gray-500 transition flex items-center justify-center">&times;</button>
                 </div>
 
                 <!-- Modal Body -->
@@ -220,26 +220,31 @@ const tarikSiswa = (id, nama) => {
                             placeholder="Contoh: PT Telekomunikasi / Diskominfo" 
                             class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
                         />
-                        <span v-if="form.errors.tempat_pkl" class="text-xs text-rose-500 mt-1">{{ form.errors.tempat_pkl }}</span>
+                        <span v-if="form.errors.tempat_pkl" class="block text-xs text-rose-500 mt-1">{{ form.errors.tempat_pkl }}</span>
                     </div>
 
-                    <!-- Input Tanggal -->
-                    <div class="grid grid-cols-2 gap-4">
+                    <!-- Input Tanggal (Dengan Pengunci :min & Pesan Error) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Tanggal Mulai</label>
                             <input 
                                 type="date" 
                                 v-model="form.tanggal_mulai" 
                                 class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                                :class="{ 'border-rose-500': form.errors.tanggal_mulai }"
                             />
+                            <span v-if="form.errors.tanggal_mulai" class="block text-xs text-rose-500 mt-1">{{ form.errors.tanggal_mulai }}</span>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Tanggal Selesai</label>
                             <input 
                                 type="date" 
                                 v-model="form.tanggal_selesai" 
+                                :min="form.tanggal_mulai || undefined"
                                 class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                                :class="{ 'border-rose-500': form.errors.tanggal_selesai }"
                             />
+                            <span v-if="form.errors.tanggal_selesai" class="block text-xs text-rose-500 mt-1">{{ form.errors.tanggal_selesai }}</span>
                         </div>
                     </div>
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\TahunAjaran;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -33,13 +34,15 @@ class TahunAjaranController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
-        $validated['is_active'] = $request->has('is_active') ? (bool) $request->is_active : false;
+        $validated['is_active'] = $request->boolean('is_active');
 
-        if ($validated['is_active']) {
-            TahunAjaran::query()->update(['is_active' => false]);
-        }
+        DB::transaction(function () use ($validated) {
+            if ($validated['is_active']) {
+                TahunAjaran::query()->update(['is_active' => false]);
+            }
 
-        TahunAjaran::create($validated);
+            TahunAjaran::create($validated);
+        });
 
         return back()->with('success', 'Tahun Ajaran berhasil ditambahkan.');
     }
@@ -61,13 +64,15 @@ class TahunAjaranController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
-        $validated['is_active'] = $request->has('is_active') ? (bool) $request->is_active : false;
+        $validated['is_active'] = $request->boolean('is_active');
 
-        if ($validated['is_active']) {
-            TahunAjaran::query()->update(['is_active' => false]);
-        }
+        DB::transaction(function () use ($tahunAjaran, $validated) {
+            if ($validated['is_active']) {
+                TahunAjaran::where('id', '!=', $tahunAjaran->id)->update(['is_active' => false]);
+            }
 
-        $tahunAjaran->update($validated);
+            $tahunAjaran->update($validated);
+        });
 
         return back()->with('success', 'Tahun Ajaran berhasil diperbarui.');
     }

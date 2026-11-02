@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { useForm, router, Head } from '@inertiajs/vue3';
+import { useForm, router, Head, Link } from '@inertiajs/vue3';
 
 const props = defineProps({
     tahunAjaranList: Object, // Menerima data paginasi Laravel (.data & links)
@@ -131,7 +131,7 @@ const deleteData = (id) => {
                 <div class="flex gap-1">
                     <template v-for="(link, index) in tahunAjaranList.links" :key="index">
                         <component 
-                            :is="link.url ? 'inertia-link' : 'span'"
+                            :is="link.url ? Link : 'span'"
                             :href="link.url"
                             v-html="link.label"
                             class="px-3 py-1.5 text-xs rounded-lg border font-medium transition"

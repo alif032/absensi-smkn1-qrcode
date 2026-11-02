@@ -153,6 +153,14 @@ class AbsensiRepository implements AbsensiRepositoryInterface
             ];
         }
 
+        if ($siswa->status !== 'aktif') {
+            return [
+                'success' => false,
+                'message' => "Siswa {$siswa->nama} berstatus " . strtoupper($siswa->status) . "!",
+                'data' => ['siswa' => $siswa]
+            ];
+        }
+
         $hariIni = Carbon::today();
         $sekarang = Carbon::now();
 
