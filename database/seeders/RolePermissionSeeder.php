@@ -68,6 +68,8 @@ class RolePermissionSeeder extends Seeder
             'tahun-ajaran.manage',
             'riwayat-kelas.manage',
             'pegawai.manage',
+            'alumni.manage',
+            'pkl.manage',
             'users.manage',
             'roles.manage',
             'settings.manage',
@@ -86,6 +88,10 @@ class RolePermissionSeeder extends Seeder
             'attendance.view',
             'checkout_violation.view',
             'students.manage',
+            'classes.manage',
+            'riwayat-kelas.manage',
+            'alumni.manage',
+            'pkl.manage',
         ]);
 
         // Role: Guru BK 
@@ -111,6 +117,7 @@ class RolePermissionSeeder extends Seeder
             'monitoring.view',
             'attendance.view',
             'checkout_violation.view',
+            'pkl.manage',
         ]);
 
         // Role: Ketua Konsentrasi Keahlian (Melihat Seluruh Kelas & Siswa di Konsentrasi Keahliannya)
@@ -119,6 +126,7 @@ class RolePermissionSeeder extends Seeder
             'monitoring.view',
             'attendance.view',
             'checkout_violation.view',
+            'pkl.manage',
         ]);
 
         // ----------------------------------------------------------------------

@@ -1,9 +1,13 @@
 <script setup>
-import { useForm, Head, Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { useForm, usePage, Head, Link } from '@inertiajs/vue3';
 
 const props = defineProps({
     alumni: Object,
 });
+
+const page = usePage();
+const flashSuccess = computed(() => page.props.flash?.success);
 
 const form = useForm({
     nama: props.alumni.nama || '',
@@ -11,14 +15,16 @@ const form = useForm({
     nis: props.alumni.nis || '',
     jenis_kelamin: props.alumni.jenis_kelamin || 'L',
     tempat_lahir: props.alumni.tempat_lahir || '',
-    tanggal_lahir: props.alumni.tanggal_lahir || '',
+    tanggal_lahir: props.alumni.tanggal_lahir
+        ? String(props.alumni.tanggal_lahir).substring(0, 10)
+        : '',
     agama: props.alumni.agama || '',
     no_hp_ortu: props.alumni.no_hp_ortu || '',
 });
 
 const submitUpdate = () => {
     form.put(`/akademik/alumni/${props.alumni.id}`, {
-        onSuccess: () => alert('Data alumni berhasil diperbarui!'),
+        preserveScroll: true,
     });
 };
 </script>
@@ -36,7 +42,7 @@ const submitUpdate = () => {
                         Profil & Edit Data Alumni
                     </h1>
                     <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        NISN: {{ alumni.nisn }}
+                        NISN: {{ alumni.nisn }} &bull; NIS: {{ alumni.nis || '-' }}
                     </p>
                 </div>
 
@@ -48,107 +54,129 @@ const submitUpdate = () => {
                 </Link>
             </div>
 
+            <!-- Flash Notification -->
+            <div
+                v-if="flashSuccess"
+                class="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300"
+            >
+                {{ flashSuccess }}
+            </div>
+
             <!-- Form Edit Data Alumni -->
             <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700">
-                <h3 class="text-sm font-bold text-gray-800 dark:text-gray-100 uppercase tracking-wider mb-5">
+                <h3 class="text-sm font-bold text-gray-800 dark:text-gray-200 uppercase tracking-wider mb-4">
                     Form Perubahan Data
                 </h3>
-
-                <form @submit.prevent="submitUpdate" class="space-y-5">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-
-                        <!-- Nama Lengkap -->
+                <form @submit.prevent="submitUpdate" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-2">
-                                Nama Lengkap
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">
+                                Nama Lengkap *
                             </label>
                             <input
                                 v-model="form.nama"
                                 type="text"
-                                class="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl text-sm bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
+                                class="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
                                 required
                             />
-                            <p v-if="form.errors.nama" class="text-xs text-red-500 mt-1">
-                                {{ form.errors.nama }}
-                            </p>
+                            <p v-if="form.errors.nama" class="mt-1 text-xs text-rose-500">{{ form.errors.nama }}</p>
                         </div>
 
-                        <!-- NISN -->
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-2">
-                                NISN
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">
+                                NISN (Maks 10 Karakter) *
                             </label>
                             <input
                                 v-model="form.nisn"
                                 type="text"
-                                class="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl text-sm bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
+                                maxlength="10"
+                                class="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-xl text-sm font-mono focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
                                 required
                             />
-                            <p v-if="form.errors.nisn" class="text-xs text-red-500 mt-1">
-                                {{ form.errors.nisn }}
-                            </p>
+                            <p v-if="form.errors.nisn" class="mt-1 text-xs text-rose-500">{{ form.errors.nisn }}</p>
                         </div>
 
-                        <!-- Jenis Kelamin -->
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-2">
-                                Jenis Kelamin
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">
+                                NIS (Opsional)
+                            </label>
+                            <input
+                                v-model="form.nis"
+                                type="text"
+                                maxlength="10"
+                                class="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-xl text-sm font-mono focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
+                            />
+                            <p v-if="form.errors.nis" class="mt-1 text-xs text-rose-500">{{ form.errors.nis }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">
+                                No. HP Orang Tua / Kontak
+                            </label>
+                            <input
+                                v-model="form.no_hp_ortu"
+                                type="text"
+                                placeholder="Contoh: 081234567890"
+                                class="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-xl text-sm font-mono focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
+                            />
+                            <p v-if="form.errors.no_hp_ortu" class="mt-1 text-xs text-rose-500">{{ form.errors.no_hp_ortu }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">
+                                Jenis Kelamin *
                             </label>
                             <select
                                 v-model="form.jenis_kelamin"
-                                class="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl text-sm bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
+                                class="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
                             >
                                 <option value="L">Laki-laki</option>
                                 <option value="P">Perempuan</option>
                             </select>
                         </div>
 
-                        <!-- Agama -->
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-2">
-                                Agama
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">
+                                Agama *
                             </label>
                             <input
                                 v-model="form.agama"
                                 type="text"
-                                class="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl text-sm bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
+                                class="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
                                 required
                             />
                         </div>
 
-                        <!-- Tempat Lahir -->
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-2">
-                                Tempat Lahir
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">
+                                Tempat Lahir *
                             </label>
                             <input
                                 v-model="form.tempat_lahir"
                                 type="text"
-                                class="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl text-sm bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
+                                class="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
                                 required
                             />
                         </div>
 
-                        <!-- Tanggal Lahir -->
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-2">
-                                Tanggal Lahir
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">
+                                Tanggal Lahir *
                             </label>
                             <input
                                 v-model="form.tanggal_lahir"
                                 type="date"
-                                class="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl text-sm bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
+                                class="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"
                                 required
                             />
                         </div>
                     </div>
 
-                    <!-- Tombol Simpan -->
-                    <div class="flex justify-end pt-4 border-t border-gray-100 dark:border-gray-700">
+                    <div class="flex justify-end pt-4">
                         <button
                             type="submit"
                             :disabled="form.processing"
-                            class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 dark:disabled:bg-indigo-800 text-white font-semibold rounded-xl text-sm transition shadow-sm disabled:cursor-not-allowed"
+                            class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition cursor-pointer disabled:opacity-50"
                         >
                             {{ form.processing ? 'Menyimpan...' : 'Simpan Perubahan' }}
                         </button>
@@ -157,57 +185,29 @@ const submitUpdate = () => {
             </div>
 
             <!-- Rekam Jejak / Riwayat Akademik -->
-            <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 space-y-4">
-                <div>
-                    <h3 class="text-sm font-bold text-gray-800 dark:text-gray-100 uppercase tracking-wider">
-                        Rekam Jejak Akademik
-                    </h3>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Riwayat tahun ajaran dan kelas yang pernah diikuti alumni.
-                    </p>
-                </div>
-
-                <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-x-auto">
+            <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 space-y-3">
+                <h3 class="text-sm font-bold text-gray-800 dark:text-gray-200 uppercase tracking-wider">
+                    Rekam Jejak Akademik
+                </h3>
+                <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
                     <table class="w-full text-left text-xs">
-                        <thead class="bg-gray-50 dark:bg-gray-900/70 text-gray-500 dark:text-gray-400 uppercase">
+                        <thead class="bg-gray-50 dark:bg-gray-900/60 text-gray-500 dark:text-gray-400 uppercase">
                             <tr>
-                                <th class="py-3 px-4 font-bold whitespace-nowrap">
-                                    Tahun Ajaran
-                                </th>
-                                <th class="py-3 px-4 font-bold whitespace-nowrap">
-                                    Kelas
-                                </th>
-                                <th class="py-3 px-4 font-bold whitespace-nowrap">
-                                    Status Pembelajaran
-                                </th>
+                                <th class="py-3 px-4">Tahun Ajaran</th>
+                                <th class="py-3 px-4">Kelas</th>
+                                <th class="py-3 px-4">Status Pembelajaran</th>
                             </tr>
                         </thead>
-
-                        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-                            <tr
-                                v-for="riwayat in alumni.riwayat_kelas"
-                                :key="riwayat.id"
-                                class="hover:bg-gray-50 dark:hover:bg-gray-700/40 transition"
-                            >
-                                <td class="py-3 px-4 font-medium text-gray-700 dark:text-gray-200 whitespace-nowrap">
-                                    {{ riwayat.tahun_ajaran?.nama }}
-                                    ({{ riwayat.tahun_ajaran?.semester }})
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-700 text-gray-700 dark:text-gray-300">
+                            <tr v-for="riwayat in alumni.riwayat_kelas" :key="riwayat.id">
+                                <td class="py-3 px-4 font-medium">
+                                    {{ riwayat.tahun_ajaran?.nama }} ({{ riwayat.tahun_ajaran?.semester }})
                                 </td>
-
-                                <td class="py-3 px-4 text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                                <td class="py-3 px-4">
                                     {{ riwayat.kelas?.tingkat }} - {{ riwayat.kelas?.nama }}
                                 </td>
-
-                                <td class="py-3 px-4 whitespace-nowrap">
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300">
-                                        {{ riwayat.status_pembelajaran }}
-                                    </span>
-                                </td>
-                            </tr>
-
-                            <tr v-if="!alumni.riwayat_kelas || alumni.riwayat_kelas.length === 0">
-                                <td colspan="3" class="py-8 text-center text-gray-500 dark:text-gray-400">
-                                    Belum ada riwayat akademik.
+                                <td class="py-3 px-4 uppercase font-semibold text-indigo-600 dark:text-indigo-400">
+                                    {{ riwayat.status_pembelajaran }}
                                 </td>
                             </tr>
                         </tbody>

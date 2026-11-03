@@ -76,28 +76,28 @@ const kartuStatistik = computed(() => [
         label: 'Total Absensi',
         value: props.statistik.total_masuk,
         description: 'Catatan absensi hari ini',
-        icon: '👥',
+        icon: '\u{1F465}',
         color: 'blue',
     },
     {
         label: 'Hadir Tepat Waktu',
         value: props.statistik.hadir_tepat_waktu,
         description: `${persentase(props.statistik.hadir_tepat_waktu)} dari total`,
-        icon: '✓',
+        icon: '\u2713',
         color: 'green',
     },
     {
         label: 'Terlambat',
         value: props.statistik.terlambat,
         description: `${persentase(props.statistik.terlambat)} dari total`,
-        icon: '◷',
+        icon: '\u25F7',
         color: 'amber',
     },
     {
         label: 'Izin',
         value: props.statistik.izin,
         description: `${persentase(props.statistik.izin)} dari total`,
-        icon: '✉',
+        icon: '\u2709',
         color: 'sky',
     },
     {
@@ -118,14 +118,14 @@ const kartuStatistik = computed(() => [
         label: 'Sudah Pulang',
         value: props.statistik.sudah_pulang,
         description: 'Sudah melakukan absensi pulang',
-        icon: '↗',
+        icon: '\u2197',
         color: 'teal',
     },
     {
         label: 'Belum Pulang',
         value: props.statistik.belum_pulang,
         description: 'Belum melakukan absensi pulang',
-        icon: '⌛',
+        icon: '\u231B',
         color: 'orange',
     },
 ])
@@ -439,7 +439,7 @@ const attendanceChartOptions = {
 
                     <div class="flex w-fit items-center gap-3 rounded-2xl border border-white/25 bg-white/15 px-4 py-3 backdrop-blur-sm">
                         <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 text-xl">
-                            📅
+                            &#128197;
                         </div>
 
                         <div>
@@ -577,7 +577,7 @@ const attendanceChartOptions = {
                         v-else
                         class="flex h-[310px] flex-col items-center justify-center rounded-xl bg-blue-50/50 text-center"
                     >
-                        <span class="text-3xl">📊</span>
+                        <span class="text-3xl">&#128202;</span>
                         <p class="mt-3 text-sm font-semibold text-slate-600">
                             Data status siswa belum tersedia
                         </p>
@@ -720,7 +720,7 @@ const attendanceChartOptions = {
                         v-else
                         class="flex h-[300px] flex-col items-center justify-center rounded-xl bg-blue-50/50 text-center"
                     >
-                        <span class="text-3xl">📈</span>
+                        <span class="text-3xl">&#128200;</span>
                         <p class="mt-3 text-sm font-semibold text-slate-600">
                             Data tren absensi belum tersedia
                         </p>
@@ -734,7 +734,7 @@ const attendanceChartOptions = {
             <!-- FOOTER -->
             <footer class="flex flex-col items-center justify-between gap-2 border-t border-blue-100 pt-5 pb-2 text-[11px] text-slate-400 sm:flex-row">
                 <span>
-                    Dashboard Akademik · Sistem Monitoring Sekolah
+                    Dashboard Akademik &middot; Sistem Monitoring Sekolah
                 </span>
                 <span>
                     Informasi ditampilkan berdasarkan data dari sistem.

@@ -82,6 +82,16 @@ class RoleController extends Controller
                 'label'       => 'Mengelola Kenaikan & Riwayat Kelas Siswa',
                 'description' => 'Memproses perpindahan atau kenaikan kelas siswa antar tahun ajaran.',
             ],
+            'alumni.manage' => [
+                'group'       => '3. Struktur Akademik & Keahlian',
+                'label'       => 'Mengelola Buku Induk Alumni (Siswa Lulus)',
+                'description' => 'Melihat dan memperbarui arsip rekam jejak siswa yang telah menyelesaikan studi (Lulus).',
+            ],
+            'pkl.manage' => [
+                'group'       => '3. Struktur Akademik & Keahlian',
+                'label'       => 'Mengelola Penempatan PKL / Magang Siswa',
+                'description' => 'Mendaftarkan siswa aktif ke instansi PKL/magang dan menarik kembali siswa ke kelas.',
+            ],
             'pegawai.manage' => [
                 'group'       => '4. Kepegawaian & Penugasan Jabatan',
                 'label'       => 'Mengelola Data Pegawai & Penugasan Jabatan',

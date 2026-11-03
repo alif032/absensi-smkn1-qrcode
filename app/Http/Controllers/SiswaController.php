@@ -41,49 +41,113 @@ class SiswaController extends Controller
 
     public function listData(Request $request)
     {
-        return response()->json(
-            $this->siswaRepo->getPaginated($request->all())
-        );
+        $filters = $request->only(['search', 'kelas_id', 'konsentrasi_keahlian_id', 'per_page', 'status']);
+        $data = $this->siswaRepo->getPaginated($filters);
+
+        return response()->json($data);
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nisn' => ['required', 'string', 'between:8,10', Rule::unique(Siswa::class, 'nisn')],
-            'nis' => ['nullable', 'string', 'max:20', Rule::unique(Siswa::class, 'nis')],
-            'nama' => ['required', 'string', 'max:255'],
-            'kelas_id' => ['required', 'exists:kelas,id'],
-            'jenis_kelamin' => ['required', Rule::in(['L', 'P'])],
-            'tempat_lahir' => ['required', 'string', 'max:100'],
-            'tanggal_lahir' => ['required', 'date'],
-            'agama' => ['required', 'string', 'max:20'],
-            'no_hp_ortu' => ['nullable', 'string', 'max:20'],
-            'status' => ['required', Rule::in(['aktif', 'mengundurkan diri', 'pindah', 'keluar'])],
+            'nisn' => 'required|string|max:10|unique:siswas,nisn',
+            'nis' => 'nullable|string|max:10|unique:siswas,nis',
+            'nama' => 'required|string|max:255',
+            'kelas_id' => 'required|exists:kelas,id',
+            'jenis_kelamin' => 'required|in:L,P',
+            'tempat_lahir' => 'required|string|max:100',
+            'tanggal_lahir' => 'required|date',
+            'agama' => 'required|string|max:20',
+            'no_hp_ortu' => 'nullable|string|max:20',
+            'status' => 'required|in:aktif,mengundurkan diri,pindah,keluar,lulus,pkl',
         ]);
 
-        $this->siswaRepo->create($validated);
+        $this->validateAcademicStatusRules((int) $validated['kelas_id'], $validated['status']);
 
-        return back()->with('success', 'Data siswa berhasil ditambahkan.');
+        $siswa = $this->siswaRepo->create($validated);
+        $this->syncGraduationHistoryIfLulus($siswa->id, (int) $validated['kelas_id'], $validated['status']);
+
+        return redirect()->back()->with('success', 'Data siswa berhasil ditambahkan.');
     }
 
     public function update(Request $request, int $id)
     {
         $validated = $request->validate([
-            'nisn' => ['required', 'string', 'between:8,10', Rule::unique(Siswa::class, 'nisn')->ignore($id)],
-            'nis' => ['nullable', 'string', 'max:20', Rule::unique(Siswa::class, 'nis')->ignore($id)],
-            'nama' => ['required', 'string', 'max:255'],
-            'kelas_id' => ['required', 'exists:kelas,id'],
-            'jenis_kelamin' => ['required', Rule::in(['L', 'P'])],
-            'tempat_lahir' => ['required', 'string', 'max:100'],
-            'tanggal_lahir' => ['required', 'date'],
-            'agama' => ['required', 'string', 'max:20'],
-            'no_hp_ortu' => ['nullable', 'string', 'max:20'],
-            'status' => ['required', Rule::in(['aktif', 'mengundurkan diri', 'pindah', 'keluar'])],
+            'nisn' => 'required|string|max:10|unique:siswas,nisn,' . $id,
+            'nis' => 'nullable|string|max:10|unique:siswas,nis,' . $id,
+            'nama' => 'required|string|max:255',
+            'kelas_id' => 'required|exists:kelas,id',
+            'jenis_kelamin' => 'required|in:L,P',
+            'tempat_lahir' => 'required|string|max:100',
+            'tanggal_lahir' => 'required|date',
+            'agama' => 'required|string|max:20',
+            'no_hp_ortu' => 'nullable|string|max:20',
+            'status' => 'required|in:aktif,mengundurkan diri,pindah,keluar,lulus,pkl',
         ]);
 
+        $this->validateAcademicStatusRules((int) $validated['kelas_id'], $validated['status']);
+
+        // Jika status diubah menjadi selain 'pkl', bersihkan atribut penempatan PKL agar tidak memicu data ghosting
+        if ($validated['status'] !== 'pkl') {
+            $validated['tempat_pkl'] = null;
+            $validated['tanggal_mulai_pkl'] = null;
+            $validated['tanggal_selesai_pkl'] = null;
+        }
+
         $this->siswaRepo->update($id, $validated);
+        $this->syncGraduationHistoryIfLulus($id, (int) $validated['kelas_id'], $validated['status']);
 
         return redirect()->back()->with('success', 'Data siswa berhasil diperbarui.');
+    }
+
+    /**
+     * Validasi aturan bisnis akademik:
+     * - Status 'lulus' HANYA boleh untuk siswa Kelas XII.
+     * - Status 'pkl' HANYA boleh untuk siswa Kelas XI atau XII (Kelas X dilarang).
+     */
+    private function validateAcademicStatusRules(int $kelasId, string $status): void
+    {
+        $kelas = Kelas::findOrFail($kelasId);
+        $tingkat = strtoupper(trim($kelas->tingkat));
+
+        if ($status === 'lulus' && !in_array($tingkat, ['XII', '12'], true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'status' => "Pelanggaran Aturan Akademik: Siswa di Tingkat {$kelas->tingkat} ({$kelas->nama}) tidak dapat diubah menjadi 'Lulus'. Hanya siswa Tingkat XII yang berhak diluluskan.",
+            ]);
+        }
+
+        if ($status === 'pkl' && !in_array($tingkat, ['XI', '11', 'XII', '12'], true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'status' => "Pelanggaran Aturan Akademik: Siswa Tingkat {$kelas->tingkat} ({$kelas->nama}) belum diperbolehkan mengikuti PKL. Program PKL hanya berlaku untuk Tingkat XI dan XII.",
+            ]);
+        }
+    }
+
+    /**
+     * Jika status siswa Kelas XII diubah menjadi 'lulus' lewat form Siswa,
+     * pastikan tercatat di riwayat_kelas_siswas pada Tahun Ajaran aktif.
+     */
+    private function syncGraduationHistoryIfLulus(int $siswaId, int $kelasId, string $status): void
+    {
+        if ($status !== 'lulus') {
+            return;
+        }
+
+        $tahunAktif = \App\Models\TahunAjaran::where('is_active', true)->first()
+            ?? \App\Models\TahunAjaran::orderBy('id', 'desc')->first();
+
+        if ($tahunAktif) {
+            \App\Models\RiwayatKelasSiswa::updateOrCreate(
+                [
+                    'siswas_id'       => $siswaId,
+                    'tahun_ajaran_id' => $tahunAktif->id,
+                ],
+                [
+                    'kelas_id'            => $kelasId,
+                    'status_pembelajaran' => 'lulus',
+                ]
+            );
+        }
     }
 
     /**
