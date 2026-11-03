@@ -56,10 +56,6 @@ const roleDisplayNames: Record<string, { title: string; subtitle: string }> = {
         title: 'Wali Kelas',
         subtitle: 'Memantau dan mengubah status izin/sakit/dispensasi siswa di kelas binaannya.',
     },
-    operator: {
-        title: 'Petugas / Operator Gerbang',
-        subtitle: 'Mengoperasikan layar pemindai kartu pelajar di gerbang sekolah.',
-    },
 };
 
 const getRoleTitle = (slug: string): string => {

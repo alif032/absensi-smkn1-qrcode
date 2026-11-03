@@ -55,6 +55,15 @@ class AbsensiRepository implements AbsensiRepositoryInterface
 
     public function catatBarcodeMasuk(string $barcodeCode): array
     {
+        $infoLibur = \App\Models\HariLibur::cekHariLibur();
+        if ($infoLibur !== null) {
+            return [
+                'success' => false,
+                'message' => "Presensi ditutup: Hari ini adalah {$infoLibur['label']}!",
+                'data'    => null,
+            ];
+        }
+
         $cleanCode = trim($barcodeCode);
 
         // Dicari berdasarkan NISN atau NIS karena kolom barcode_code sudah tidak ada di migrasi baru
@@ -137,6 +146,15 @@ class AbsensiRepository implements AbsensiRepositoryInterface
 
     public function catatBarcodePulang(string $barcodeCode): array
     {
+        $infoLibur = \App\Models\HariLibur::cekHariLibur();
+        if ($infoLibur !== null) {
+            return [
+                'success' => false,
+                'message' => "Presensi pulang ditutup: Hari ini adalah {$infoLibur['label']}!",
+                'data'    => null,
+            ];
+        }
+
         $cleanCode = trim($barcodeCode);
 
         /** @var Siswa|null $siswa */
@@ -231,6 +249,10 @@ class AbsensiRepository implements AbsensiRepositoryInterface
         }
 
         $hariIni = Carbon::today();
+        $infoLibur = \App\Models\HariLibur::cekHariLibur($hariIni);
+        if ($infoLibur !== null) {
+            abort(422, "Perubahan status presensi tidak dapat dilakukan karena hari ini adalah {$infoLibur['label']}.");
+        }
 
         $absensi = Absensi::where('siswa_id', $siswaId)
             ->whereDate('waktu_masuk', $hariIni)

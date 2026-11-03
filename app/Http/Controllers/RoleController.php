@@ -37,11 +37,6 @@ class RoleController extends Controller
                 'label'       => 'Melihat & Mengevaluasi Catatan Tidak Absen Pulang',
                 'description' => 'Mengakses daftar siswa yang hadir pagi namun tidak melakukan scan pulang hingga batas waktu.',
             ],
-            'scan.operate' => [
-                'group'       => '1. Presensi & Monitoring Harian',
-                'label'       => 'Mengoperasikan Pemindai Barcode Gerbang',
-                'description' => 'Hak akses khusus petugas operator untuk membuka modul pemindai kartu pelajar.',
-            ],
             'students.manage' => [
                 'group'       => '2. Data Master Siswa & Impor Excel',
                 'label'       => 'Mengelola Data Master Siswa & Impor Excel',
@@ -109,8 +104,8 @@ class RoleController extends Controller
             ],
             'settings.manage' => [
                 'group'       => '5. Administrasi Sistem & Keamanan',
-                'label'       => 'Mengelola Pengaturan Jam Operasional & Cron',
-                'description' => 'Mengatur jam batas masuk, jam buka pulang, toleransi terlambat, dan jam evaluasi malam.',
+                'label'       => 'Mengelola Jam Operasional & Kalender Hari Libur',
+                'description' => 'Mengatur jam batas masuk/pulang, toleransi terlambat, serta jadwal hari libur nasional dan sekolah.',
             ],
         ];
     }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     AlertTriangle,
     Calendar,
@@ -88,6 +88,10 @@ const props = defineProps<{
     kelases: Kelas[];
     filters?: Filters;
 }>();
+
+const page = usePage();
+const flashSuccess = computed(() => (page.props.flash as any)?.success);
+const flashError = computed(() => (page.props.flash as any)?.error);
 
 defineOptions({
     layout: {
@@ -192,6 +196,20 @@ const formatWaktu = (datetime?: string | null) => {
     <Head title="Catatan Tidak Absen Pulang" />
 
     <div class="p-4 sm:p-6 max-w-7xl mx-auto space-y-5 sm:space-y-6">
+        <!-- Flash Alert Notifikasi Hari Libur / Evaluasi -->
+        <div
+            v-if="flashSuccess"
+            class="rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 dark:border-emerald-800 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300 shadow-sm"
+        >
+            {{ flashSuccess }}
+        </div>
+        <div
+            v-if="flashError"
+            class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 dark:border-rose-800 px-4 py-3 text-xs font-semibold text-rose-800 dark:text-rose-300 shadow-sm flex items-center gap-2"
+        >
+            <ShieldAlert class="size-4 shrink-0 text-rose-600 dark:text-rose-400" />
+            <span>{{ flashError }}</span>
+        </div>
         <!-- Header & Action Evaluasi Manual -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
             <div>

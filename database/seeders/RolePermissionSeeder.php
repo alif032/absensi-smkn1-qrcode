@@ -16,11 +16,15 @@ class RolePermissionSeeder extends Seeder
         // Reset cache permission Spatie agar data terbaru langsung terbaca
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
+        // Bersihkan entitas usang (obsolete) 'operator' & 'scan.operate' jika masih ada di database
+        User::where('email', 'operator@smkn1.sch.id')->delete();
+        Role::where('name', 'operator')->delete();
+        Permission::where('name', 'scan.operate')->delete();
+
         // ----------------------------------------------------------------------
         // 1. Buat Daftar Permission (Hak Akses Spesifik)
         // ----------------------------------------------------------------------
         $permissions = [
-            'scan.operate',        // Pemindai gerbang / scanner NISN
             'monitoring.view',   // Akses melihat dasbor & statistik
             'attendance.view',     // Lihat Absensi
             'attendance.edit',       // Edit status absensi (izin, sakit, alpa, dll.)
@@ -73,12 +77,6 @@ class RolePermissionSeeder extends Seeder
             'users.manage',
             'roles.manage',
             'settings.manage',
-        ]);
-
-        // Role: Operator Gerbang (Hanya Mode Pemindai)
-        $roleOperator = Role::firstOrCreate(['name' => 'operator']);
-        $roleOperator->syncPermissions([
-            'scan.operate',
         ]);
 
         // Role: Waka Kesiswaan 
@@ -152,16 +150,6 @@ class RolePermissionSeeder extends Seeder
             ]
         );
         $admin->assignRole($roleIct);
-
-        // User: Operator Gerbang
-        $operator = User::firstOrCreate(
-            ['email' => 'operator@smkn1.sch.id'],
-            [
-                'name' => 'Petugas Gerbang',
-                'password' => Hash::make('password123'),
-            ]
-        );
-        $operator->assignRole($roleOperator);
 
         // User: Waka Kesiswaan
         $kesiswaan = User::firstOrCreate(

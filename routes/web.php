@@ -95,7 +95,9 @@ Route::middleware([
     // --- CATATAN TIDAK ABSEN PULANG (EVALUASI OTOMATIS & MANUAL) ---
     Route::middleware('permission:checkout_violation.view')->prefix('catatan-pulang')->name('catatan-pulang.')->group(function () {
         Route::get('/', [Controllers\CatatanPulangController::class, 'index'])->name('index');
-        Route::post('/evaluasi', [Controllers\CatatanPulangController::class, 'evaluasiManual'])->name('evaluasi');
+        Route::post('/evaluasi', [Controllers\CatatanPulangController::class, 'evaluasiManual'])
+            ->middleware(\App\Http\Middleware\EnsureHariEfektif::class)
+            ->name('evaluasi');
     });
 
     // --- DATA MASTER SISWA ---
@@ -211,6 +213,14 @@ Route::middleware([
     Route::middleware('permission:settings.manage')->prefix('pengaturan-jam')->name('pengaturan-jam.')->group(function () {
         Route::get('/', [Controllers\PengaturanJamController::class, 'index'])->name('index');
         Route::post('/perbarui', [Controllers\PengaturanJamController::class, 'updateRules'])->name('perbarui');
+    });
+
+    // --- MANAJEMEN KALENDER HARI LIBUR (NASIONAL & SEKOLAH) ---
+    Route::middleware('permission:settings.manage')->prefix('hari-libur')->name('hari-libur.')->group(function () {
+        Route::get('/', [Controllers\HariLiburController::class, 'index'])->name('index');
+        Route::post('/', [Controllers\HariLiburController::class, 'store'])->name('store');
+        Route::put('/{id}', [Controllers\HariLiburController::class, 'update'])->name('update');
+        Route::delete('/{id}', [Controllers\HariLiburController::class, 'destroy'])->name('destroy');
     });
 });
 
