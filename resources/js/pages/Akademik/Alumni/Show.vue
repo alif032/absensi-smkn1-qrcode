@@ -13,6 +13,7 @@ const form = useForm({
     nama: props.alumni.nama || '',
     nisn: props.alumni.nisn || '',
     nis: props.alumni.nis || '',
+    angkatan: props.alumni.angkatan || '',
     jenis_kelamin: props.alumni.jenis_kelamin || 'L',
     tempat_lahir: props.alumni.tempat_lahir || '',
     tanggal_lahir: props.alumni.tanggal_lahir
@@ -20,6 +21,7 @@ const form = useForm({
         : '',
     agama: props.alumni.agama || '',
     no_hp_ortu: props.alumni.no_hp_ortu || '',
+    catatan_mutasi: props.alumni.catatan_mutasi || '',
 });
 
 const submitUpdate = () => {
@@ -184,30 +186,44 @@ const submitUpdate = () => {
                 </form>
             </div>
 
-            <!-- Rekam Jejak / Riwayat Akademik -->
+            <!-- Rekam Jejak / Riwayat Akademik (Snapshot Kelas & Wali Kelas) -->
             <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 space-y-3">
-                <h3 class="text-sm font-bold text-gray-800 dark:text-gray-200 uppercase tracking-wider">
-                    Rekam Jejak Akademik
-                </h3>
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-gray-800 dark:text-gray-200 uppercase tracking-wider">
+                        Rekam Jejak Akademik &amp; Riwayat Wali Kelas
+                    </h3>
+                    <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                        Angkatan Masuk: {{ alumni.angkatan || '-' }}
+                    </span>
+                </div>
                 <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
                     <table class="w-full text-left text-xs">
                         <thead class="bg-gray-50 dark:bg-gray-900/60 text-gray-500 dark:text-gray-400 uppercase">
                             <tr>
                                 <th class="py-3 px-4">Tahun Ajaran</th>
-                                <th class="py-3 px-4">Kelas</th>
+                                <th class="py-3 px-4">Kelas (Snapshot)</th>
+                                <th class="py-3 px-4">Wali Kelas Saat Itu</th>
                                 <th class="py-3 px-4">Status Pembelajaran</th>
+                                <th class="py-3 px-4">Catatan</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-700 text-gray-700 dark:text-gray-300">
                             <tr v-for="riwayat in alumni.riwayat_kelas" :key="riwayat.id">
-                                <td class="py-3 px-4 font-medium">
-                                    {{ riwayat.tahun_ajaran?.nama }} ({{ riwayat.tahun_ajaran?.semester }})
+                                <td class="py-3 px-4 font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                                    {{ riwayat.tahun_ajaran?.nama || '-' }}
+                                </td>
+                                <td class="py-3 px-4 font-bold">
+                                    {{ riwayat.tingkat_snapshot || riwayat.kelas?.tingkat }} -
+                                    {{ riwayat.nama_kelas_snapshot || riwayat.kelas?.nama || 'Kelas Dihapus' }}
                                 </td>
                                 <td class="py-3 px-4">
-                                    {{ riwayat.kelas?.tingkat }} - {{ riwayat.kelas?.nama }}
+                                    {{ riwayat.nama_wali_kelas_snapshot || riwayat.wali_kelas?.nama || '-' }}
                                 </td>
                                 <td class="py-3 px-4 uppercase font-semibold text-indigo-600 dark:text-indigo-400">
                                     {{ riwayat.status_pembelajaran }}
+                                </td>
+                                <td class="py-3 px-4 text-gray-500 dark:text-gray-400">
+                                    {{ riwayat.catatan || '-' }}
                                 </td>
                             </tr>
                         </tbody>

@@ -14,26 +14,28 @@ class TahunAjaranController extends Controller
     public function index()
     {
         return Inertia::render('TahunAjaran/Index', [
-            'tahunAjaranList' => TahunAjaran::orderBy('id', 'desc')->paginate(10),
+            'tahunAjaranList' => TahunAjaran::orderBy('nama', 'desc')->paginate(10),
         ]);
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nama' => ['required', 'string', 'max:20'],
-            'semester' => [
-                'required', 
-                'in:Ganjil,Genap',
-                // Mencegah duplikasi kombinasi nama tahun ajaran dan semester yang sama
-                Rule::unique('tahun_ajarans')->where(function ($query) use ($request) {
-                    return $query->where('nama', $request->nama)
-                                 ->where('semester', $request->semester);
-                }),
+            'nama' => [
+                'required',
+                'string',
+                'max:20',
+                'regex:/^\d{4}\/\d{4}$/',
+                Rule::unique('tahun_ajarans', 'nama'),
             ],
             'is_active' => ['nullable', 'boolean'],
+        ], [
+            'nama.required' => 'Tahun Ajaran wajib diisi (contoh: 2026/2027).',
+            'nama.regex'    => 'Format Tahun Ajaran harus YYYY/YYYY (contoh: 2026/2027).',
+            'nama.unique'   => 'Tahun Ajaran tersebut sudah terdaftar di dalam sistem.',
         ]);
 
+        $validated['semester'] = null;
         $validated['is_active'] = $request->boolean('is_active');
 
         DB::transaction(function () use ($validated) {
@@ -52,18 +54,21 @@ class TahunAjaranController extends Controller
         $tahunAjaran = TahunAjaran::findOrFail($id);
 
         $validated = $request->validate([
-            'nama' => ['required', 'string', 'max:20'],
-            'semester' => [
-                'required', 
-                'in:Ganjil,Genap',
-                Rule::unique('tahun_ajarans')->where(function ($query) use ($request) {
-                    return $query->where('nama', $request->nama)
-                                 ->where('semester', $request->semester);
-                })->ignore($tahunAjaran->id),
+            'nama' => [
+                'required',
+                'string',
+                'max:20',
+                'regex:/^\d{4}\/\d{4}$/',
+                Rule::unique('tahun_ajarans', 'nama')->ignore($tahunAjaran->id),
             ],
             'is_active' => ['nullable', 'boolean'],
+        ], [
+            'nama.required' => 'Tahun Ajaran wajib diisi (contoh: 2026/2027).',
+            'nama.regex'    => 'Format Tahun Ajaran harus YYYY/YYYY (contoh: 2026/2027).',
+            'nama.unique'   => 'Tahun Ajaran tersebut sudah terdaftar di dalam sistem.',
         ]);
 
+        $validated['semester'] = null;
         $validated['is_active'] = $request->boolean('is_active');
 
         DB::transaction(function () use ($tahunAjaran, $validated) {
@@ -80,12 +85,23 @@ class TahunAjaranController extends Controller
     public function destroy(int $id)
     {
         $tahunAjaran = TahunAjaran::findOrFail($id);
-        
+
         if ($tahunAjaran->is_active) {
-            return back()->with('error', 'Tahun ajaran yang sedang aktif tidak dapat dihapus.');
+            return back()->with('error', "Tahun Ajaran {$tahunAjaran->nama} sedang berstatus Aktif Berjalan dan tidak boleh dihapus.");
+        }
+
+        $usedInRiwayat = \App\Models\RiwayatKelasSiswa::where('tahun_ajaran_id', $tahunAjaran->id)->exists();
+        $usedInSiswa = \App\Models\Siswa::where('tahun_ajaran_id', $tahunAjaran->id)->exists();
+
+        if ($usedInRiwayat || $usedInSiswa) {
+            return back()->with(
+                'error',
+                "Tahun Ajaran {$tahunAjaran->nama} tidak dapat dihapus karena sudah memiliki data riwayat kelas siswa yang terikat di dalamnya."
+            );
         }
 
         $tahunAjaran->delete();
+
         return back()->with('success', 'Tahun Ajaran berhasil dihapus.');
     }
 }

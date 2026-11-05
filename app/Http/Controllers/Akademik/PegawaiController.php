@@ -124,6 +124,21 @@ class PegawaiController extends Controller
                 $kelas = Kelas::findOrFail($validated['target_id']);
                 $oldPegawaiId = $kelas->wali_kelas_id;
                 $kelas->update(['wali_kelas_id' => $newPegawaiId]);
+
+                // Sinkronkan snapshot nama Wali Kelas hanya pada riwayat Tahun Ajaran yang sedang aktif berjalan
+                $tahunAktif = \App\Models\TahunAjaran::where('is_active', true)->first();
+                if ($tahunAktif) {
+                    $namaWaliBaru = $newPegawaiId
+                        ? Pegawai::where('id', $newPegawaiId)->value('nama')
+                        : null;
+
+                    \App\Models\RiwayatKelasSiswa::where('kelas_id', $kelas->id)
+                        ->where('tahun_ajaran_id', $tahunAktif->id)
+                        ->update([
+                            'wali_kelas_id'            => $newPegawaiId,
+                            'nama_wali_kelas_snapshot' => $namaWaliBaru,
+                        ]);
+                }
             }
 
             if ($oldPegawaiId && $oldPegawaiId !== $newPegawaiId) {

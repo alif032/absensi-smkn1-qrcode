@@ -41,12 +41,14 @@ const form = useForm({
     nis: '',
     nama: '',
     kelas_id: '',
+    angkatan: '',
     jenis_kelamin: 'L',
     tempat_lahir: '',
     tanggal_lahir: '',
     agama: 'Islam',
     no_hp_ortu: '',
     status: 'aktif',
+    catatan_mutasi: '',
 });
 
 // Deteksi tingkat kelas yang sedang dipilih di dalam Modal untuk mengunci opsi Lulus & PKL
@@ -130,14 +132,14 @@ const openEditModal = (siswa) => {
     form.nis = siswa.nis || '';
     form.nama = siswa.nama || '';
     form.kelas_id = siswa.kelas_id || '';
+    form.angkatan = siswa.angkatan || '';
     form.jenis_kelamin = siswa.jenis_kelamin || 'L';
     form.tempat_lahir = siswa.tempat_lahir || '';
-    form.tanggal_lahir = siswa.tanggal_lahir
-        ? String(siswa.tanggal_lahir).substring(0, 10)
-        : '2008-01-01';
+    form.tanggal_lahir = siswa.tanggal_lahir ? String(siswa.tanggal_lahir).substring(0, 10) : '';
     form.agama = siswa.agama || 'Islam';
     form.no_hp_ortu = siswa.no_hp_ortu || '';
     form.status = siswa.status || 'aktif';
+    form.catatan_mutasi = siswa.catatan_mutasi || '';
     form.clearErrors();
     showModal.value = true;
 };
@@ -673,6 +675,33 @@ const saveInlinePhone = (siswaId) => {
                             >
                                 Perhatian: Mengubah kembali siswa berstatus <strong>{{ initialSiswaStatus.toUpperCase() }}</strong> menjadi <strong>AKTIF</strong> akan memasukkannya kembali ke daftar wajib presensi harian.
                             </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 dark:text-slate-300 mb-1">
+                                    Tahun Angkatan Masuk (Cohort)
+                                </label>
+                                <input
+                                    v-model="form.angkatan"
+                                    type="text"
+                                    placeholder="Otomatis (Contoh: 2026/2027)"
+                                    class="w-full rounded-xl border border-gray-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm font-mono dark:text-white"
+                                />
+                                <p class="mt-0.5 text-[10px] text-gray-400">Kosongkan agar dihitung otomatis sesuai tingkat kelas.</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 dark:text-slate-300 mb-1">
+                                    Catatan Mutasi / Siswa Pindahan
+                                </label>
+                                <input
+                                    v-model="form.catatan_mutasi"
+                                    type="text"
+                                    placeholder="Contoh: Siswa pindahan masuk di Kelas XI..."
+                                    class="w-full rounded-xl border border-gray-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm dark:text-white"
+                                />
+                            </div>
                         </div>
 
                         <div class="flex justify-end gap-2 pt-3 border-t border-gray-100 dark:border-slate-800">

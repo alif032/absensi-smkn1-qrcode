@@ -8,8 +8,25 @@ import {
     RefreshCw,
     X,
     FolderOpen,
+    CalendarRange,
+    ShieldCheck,
+    Download,
+    AlertTriangle,
 } from 'lucide-vue-next';
-import { computed, ref } from 'vue';
+import { computed, onUnmounted, ref } from 'vue';
+
+interface TahunAjaranItem {
+    id: number;
+    nama: string;
+    is_active: boolean;
+}
+
+const props = defineProps<{
+    tahunAktif?: TahunAjaranItem | null;
+    totalSiswaExisting?: number;
+    xiiBelumDievaluasiCount?: number;
+    angkatanXiiTertahan?: string | null;
+}>();
 
 const page = usePage();
 const flashSuccess = computed(() => (page.props.flash as any)?.success);
@@ -21,6 +38,45 @@ const form = useForm({
     file_siswa: null as File | null,
     file_program: null as File | null,
     file_pegawai: null as File | null,
+});
+
+const showConfirmCohortModal = ref(false);
+
+// Timer Detik Berjalan untuk Full-Screen Loading Overlay
+const elapsedSeconds = ref(0);
+let timerInterval: ReturnType<typeof setInterval> | null = null;
+
+const startTimer = () => {
+    elapsedSeconds.value = 0;
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        elapsedSeconds.value += 1;
+    }, 1000);
+};
+
+const stopTimer = () => {
+    if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+};
+
+onUnmounted(() => {
+    stopTimer();
+});
+
+// Pratinjau Tahun Angkatan (Cohort) terkunci pada Tahun Ajaran Aktif Berjalan
+const cohortPreview = computed(() => {
+    const namaTa = props.tahunAktif?.nama || `${new Date().getFullYear()}/${new Date().getFullYear() + 1}`;
+    const match = namaTa.match(/(\d{4})/);
+    const baseYear = match ? parseInt(match[1], 10) : new Date().getFullYear();
+
+    return {
+        tahunAjaranLabel: namaTa,
+        kelasX: `${baseYear}/${baseYear + 1}`,
+        kelasXI: `${baseYear - 1}/${baseYear}`,
+        kelasXII: `${baseYear - 2}/${baseYear - 1}`,
+    };
 });
 
 const inputGabunganRef = ref<HTMLInputElement | null>(null);
@@ -68,7 +124,15 @@ const hasValidationErrors = computed(() => {
     return Object.keys(form.errors).length > 0;
 });
 
-const submitImpor = () => {
+const openConfirmImporModal = () => {
+    if (!hasAnyFileSelected.value) return;
+    showConfirmCohortModal.value = true;
+};
+
+const executeConfirmedImpor = () => {
+    showConfirmCohortModal.value = false;
+    startTimer();
+
     form.post('/master-impor/proses', {
         preserveScroll: true,
         forceFormData: true,
@@ -78,6 +142,9 @@ const submitImpor = () => {
             if (inputSiswaRef.value) inputSiswaRef.value.value = '';
             if (inputProgramRef.value) inputProgramRef.value.value = '';
             if (inputPegawaiRef.value) inputPegawaiRef.value.value = '';
+        },
+        onFinish: () => {
+            stopTimer();
         },
     });
 };
@@ -109,10 +176,19 @@ const submitReset = () => {
                     Pusat Impor Data Master Excel
                 </h1>
                 <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                    Unggah 1 file Excel gabungan (multi-sheet) atau unggah masing-masing file secara terpisah.
+                    1 kali unggah otomatis memproses siswa baru, menaikkan kelas siswa lama, dan mengarsipkan histori Wali Kelas.
                 </p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <a
+                    v-if="totalSiswaExisting && totalSiswaExisting > 0"
+                    href="/master-impor/simulasi-kenaikan"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/50 px-3.5 py-2 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 transition"
+                    title="Unduh file Excel simulasi di mana siswa Kelas X naik ke XI, XI naik ke XII, ditambah sampel siswa baru & pindahan"
+                >
+                    <Download class="size-3.5" />
+                    <span>Unduh Excel Simulasi Kenaikan Kelas</span>
+                </a>
                 <Link
                     href="/siswa"
                     class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 transition"
@@ -120,6 +196,32 @@ const submitReset = () => {
                     Lihat Data Siswa &rarr;
                 </Link>
             </div>
+        </div>
+
+        <!-- Peringatan Jika Masih Ada Siswa Kelas XII yang Belum Diluluskan -->
+        <div
+            v-if="xiiBelumDievaluasiCount && xiiBelumDievaluasiCount > 0"
+            class="rounded-2xl border border-amber-300 bg-amber-50/90 dark:bg-amber-950/40 dark:border-amber-800 p-4 text-xs text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+            <div class="flex items-start gap-3">
+                <AlertTriangle class="size-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+                <div class="space-y-0.5">
+                    <p class="font-bold text-sm">
+                        Perhatian Sebelum Mengimpor Kenaikan Kelas Tahun Ajaran Baru:
+                    </p>
+                    <p class="leading-relaxed">
+                        Saat ini masih terdapat <strong>{{ xiiBelumDievaluasiCount }} siswa aktif Tingkat XII</strong>
+                        <span v-if="angkatanXiiTertahan">(Angkatan {{ angkatanXiiTertahan }})</span>
+                        yang belum dievaluasi kelulusannya pada periode berjalan. Jika Anda hendak mengimpor kenaikan kelas tahun ajaran baru, luluskan angkatan Kelas XII lama terlebih dahulu agar rombel Kelas XII tidak bercampur.
+                    </p>
+                </div>
+            </div>
+            <Link
+                href="/akademik/riwayat-kelas"
+                class="shrink-0 rounded-xl bg-amber-600 hover:bg-amber-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition text-center"
+            >
+                Ke Menu Kelulusan Angkatan &rarr;
+            </Link>
         </div>
 
         <!-- Flash Success & Summary -->
@@ -134,11 +236,11 @@ const submitReset = () => {
 
             <div v-if="importSummary" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <div class="rounded-xl bg-white/80 dark:bg-slate-900/80 p-3 border border-emerald-200 dark:border-emerald-800/60">
-                    <div class="text-xs text-slate-500">Data Siswa Diimpor</div>
+                    <div class="text-xs text-slate-500">Data Siswa Diproses</div>
                     <div class="text-xl font-extrabold text-emerald-600">{{ importSummary.siswa }} Baris</div>
                 </div>
                 <div class="rounded-xl bg-white/80 dark:bg-slate-900/80 p-3 border border-emerald-200 dark:border-emerald-800/60">
-                    <div class="text-xs text-slate-500">Konsentrasi & Rombel</div>
+                    <div class="text-xs text-slate-500">Konsentrasi &amp; Rombel</div>
                     <div class="text-xl font-extrabold text-indigo-600">
                         {{ importSummary.program }} Jurusan ({{ importSummary.rombel || 0 }} Rombel)
                     </div>
@@ -149,7 +251,6 @@ const submitReset = () => {
                 </div>
             </div>
 
-            <!-- Catatan Anomali Baris Excel (Jika ada NISN kosong / ganda di Excel) -->
             <div
                 v-if="importSummary?.anomalies?.length"
                 class="mt-3 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/50 dark:border-amber-800 p-3 text-xs text-amber-900 dark:text-amber-200 space-y-1"
@@ -185,12 +286,56 @@ const submitReset = () => {
                     <span>Formulir Unggah Berkas Master (.xlsx, .xls, .csv)</span>
                 </h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Sistem otomatis mengenali isi setiap sheet (Siswa, Program Keahlian, & Pegawai) serta membuatkan Rombel/Kelas secara otomatis.
+                    Tidak perlu mengunggah 2 kali: sistem otomatis membedakan siswa baru Kelas X, siswa lama yang naik kelas (X &rarr; XI, XI &rarr; XII), dan siswa pindahan dalam 1 proses terpadu.
                 </p>
             </div>
 
-            <form @submit.prevent="submitImpor" class="p-6 space-y-6">
-                <!-- OPSI A: FILE GABUNGAN (DROPZONE JELAS & KONTRAS) -->
+            <form @submit.prevent="openConfirmImporModal" class="p-6 space-y-6">
+                <!-- PANEL PENGUNCI TAHUN AJARAN AKTIF & SKEMA ANGKATAN OTOMATIS -->
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-5 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+                            <CalendarRange class="size-4 text-indigo-600 dark:text-indigo-400" />
+                            <span>Target Tahun Ajaran Aktif Berjalan:</span>
+                            <span class="rounded-lg bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 px-2.5 py-0.5 font-mono text-sm font-extrabold text-emerald-800 dark:text-emerald-300">
+                                {{ cohortPreview.tahunAjaranLabel }} (Terkunci)
+                            </span>
+                        </div>
+                        <Link
+                            href="/tahun-ajaran"
+                            class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+                        >
+                            Ubah Tahun Ajaran Aktif &rarr;
+                        </Link>
+                    </div>
+
+                    <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                        Seluruh data yang diimpor dikunci secara otomatis ke Tahun Ajaran Aktif <strong>{{ cohortPreview.tahunAjaranLabel }}</strong>. Bagi siswa yang <strong>belum terdaftar</strong> di database, Tahun Angkatan masuknya dihitung otomatis:
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-white dark:bg-slate-900 px-3.5 py-2.5">
+                            <span class="text-[11px] font-semibold text-slate-500 block">Siswa Baru Tingkat X</span>
+                            <span class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
+                                Angkatan {{ cohortPreview.kelasX }}
+                            </span>
+                        </div>
+                        <div class="rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-white dark:bg-slate-900 px-3.5 py-2.5">
+                            <span class="text-[11px] font-semibold text-slate-500 block">Siswa Baru Tingkat XI (Mundur 1 Thn)</span>
+                            <span class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
+                                Angkatan {{ cohortPreview.kelasXI }}
+                            </span>
+                        </div>
+                        <div class="rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-white dark:bg-slate-900 px-3.5 py-2.5">
+                            <span class="text-[11px] font-semibold text-slate-500 block">Siswa Baru Tingkat XII (Mundur 2 Thn)</span>
+                            <span class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
+                                Angkatan {{ cohortPreview.kelasXII }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OPSI A: FILE GABUNGAN -->
                 <div class="rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/20 p-6 transition hover:border-indigo-500">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div class="space-y-1">
@@ -224,7 +369,6 @@ const submitReset = () => {
                         </div>
                     </div>
 
-                    <!-- Preview File Gabungan Terpilih -->
                     <div
                         v-if="form.file_gabungan"
                         class="mt-4 flex items-center justify-between gap-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 px-4 py-3 shadow-xs"
@@ -261,7 +405,6 @@ const submitReset = () => {
 
                 <!-- OPSI B: 3 KOTAK FILE TERPISAH -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <!-- 1. Siswa -->
                     <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3 bg-slate-50/60 dark:bg-slate-800/30">
                         <div>
                             <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 block">
@@ -296,7 +439,6 @@ const submitReset = () => {
                         </div>
                     </div>
 
-                    <!-- 2. Program Keahlian -->
                     <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3 bg-slate-50/60 dark:bg-slate-800/30">
                         <div>
                             <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 block">
@@ -331,7 +473,6 @@ const submitReset = () => {
                         </div>
                     </div>
 
-                    <!-- 3. Pegawai -->
                     <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3 bg-slate-50/60 dark:bg-slate-800/30">
                         <div>
                             <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 block">
@@ -370,7 +511,7 @@ const submitReset = () => {
                 <!-- Submit Action Bar -->
                 <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                     <span class="text-xs text-slate-500">
-                        {{ hasAnyFileSelected ? 'Berkas siap diproses. Klik tombol di kanan untuk memulai.' : 'Belum ada berkas Excel yang dipilih.' }}
+                        {{ hasAnyFileSelected ? 'Berkas siap diproses. Klik tombol di kanan untuk meninjau konfirmasi.' : 'Belum ada berkas Excel yang dipilih.' }}
                     </span>
                     <button
                         type="submit"
@@ -378,7 +519,7 @@ const submitReset = () => {
                         class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
                         <RefreshCw class="size-4" :class="{ 'animate-spin': form.processing }" />
-                        <span>{{ form.processing ? 'Sedang Memproses ribuan baris...' : 'Mulai Impor Data Master' }}</span>
+                        <span>{{ form.processing ? 'Sedang Memproses Data...' : 'Mulai Impor Data Master' }}</span>
                     </button>
                 </div>
             </form>
@@ -444,5 +585,107 @@ const submitReset = () => {
                 </form>
             </div>
         </div>
+
+        <!-- Modal Konfirmasi Validasi Tahun Ajaran Aktif & Skema Angkatan Sebelum Impor -->
+        <div
+            v-if="showConfirmCohortModal"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
+            <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-4">
+                <div class="flex items-start gap-3">
+                    <div class="rounded-xl bg-indigo-50 dark:bg-indigo-950/60 p-2.5 text-indigo-600 dark:text-indigo-400 shrink-0">
+                        <ShieldCheck class="size-6" />
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">
+                            Konfirmasi Tahun Ajaran Aktif &amp; Pemrosesan Terpadu
+                        </h3>
+                        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            Pastikan Tahun Ajaran Aktif di bawah ini sudah sesuai sebelum berkas Excel diproses.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-4 space-y-2.5 text-xs">
+                    <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-700 pb-2">
+                        <span class="text-slate-500">Tahun Ajaran Aktif (Acuan Sistem):</span>
+                        <span class="font-extrabold text-emerald-600 dark:text-emerald-400 font-mono text-sm">
+                            {{ cohortPreview.tahunAjaranLabel }}
+                        </span>
+                    </div>
+
+                    <p class="font-bold text-slate-700 dark:text-slate-300 pt-1">
+                        Otomatisasi yang Akan Dijalankan dalam 1 Proses:
+                    </p>
+                    <ul class="space-y-1.5 pl-4 list-disc text-slate-600 dark:text-slate-300">
+                        <li>
+                            <strong>Siswa Baru (Belum Ada di DB):</strong> Dikunci ke Angkatan
+                            <strong>{{ cohortPreview.kelasX }}</strong> (Kelas X),
+                            <strong>{{ cohortPreview.kelasXI }}</strong> (Kelas XI), atau
+                            <strong>{{ cohortPreview.kelasXII }}</strong> (Kelas XII).
+                        </li>
+                        <li>
+                            <strong>Siswa Lama (Naik Kelas):</strong> Kelas &amp; Wali Kelas lama otomatis di-snapshot ke Riwayat Kelas, lalu kelas siswa diperbarui ke kelas baru. Angkatan awal siswa tetap terjaga.
+                        </li>
+                        <li>
+                            <strong>Deteksi Siswa Pindahan:</strong> Jika sistem sudah memiliki histori tahun ajaran sebelumnya dan ada NISN baru masuk langsung di Kelas XI/XII, otomatis diberi catatan <em>"Kemungkinan Siswa Pindahan"</em>.
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button
+                        type="button"
+                        @click="showConfirmCohortModal = false"
+                        class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 cursor-pointer"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        type="button"
+                        @click="executeConfirmedImpor"
+                        class="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm cursor-pointer"
+                    >
+                        Ya, Konfirmasi &amp; Mulai Impor
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- FULL-SCREEN LOADING OVERLAY SAAT IMPOR RIBUAN BARIS BERJALAN -->
+        <Teleport to="body">
+            <div
+                v-if="form.processing"
+                class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+            >
+                <div class="w-full max-w-md rounded-3xl border border-slate-800 bg-white dark:bg-slate-900 p-7 text-center shadow-2xl space-y-4">
+                    <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400">
+                        <RefreshCw class="size-8 animate-spin" />
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">
+                            Sedang Memproses Ribuan Data Excel...
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            Sistem sedang memetakan Jurusan, Rombel, menyinkronkan Kenaikan Kelas, serta membekukan Snapshot Histori &amp; Wali Kelas pada <strong>T.A. {{ cohortPreview.tahunAjaranLabel }}</strong>.
+                        </p>
+                    </div>
+
+                    <div class="rounded-2xl border border-indigo-100 dark:border-indigo-900/60 bg-indigo-50/60 dark:bg-indigo-950/30 py-3 px-4">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                            Waktu Pemrosesan Berjalan
+                        </div>
+                        <div class="mt-0.5 font-mono text-2xl font-extrabold text-indigo-700 dark:text-indigo-300">
+                            {{ elapsedSeconds }} Detik
+                        </div>
+                    </div>
+
+                    <p class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                        Mohon tunggu dan jangan menutup atau me-refresh halaman ini hingga proses selesai.
+                    </p>
+                </div>
+            </div>
+        </Teleport>
     </div>
 </template>

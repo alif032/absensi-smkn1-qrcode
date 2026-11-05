@@ -54,18 +54,19 @@ class SiswaController extends Controller
             'nis' => 'nullable|string|max:10|unique:siswas,nis',
             'nama' => 'required|string|max:255',
             'kelas_id' => 'required|exists:kelas,id',
+            'angkatan' => 'nullable|string|max:20',
             'jenis_kelamin' => 'required|in:L,P',
             'tempat_lahir' => 'required|string|max:100',
             'tanggal_lahir' => 'required|date',
             'agama' => 'required|string|max:20',
             'no_hp_ortu' => 'nullable|string|max:20',
             'status' => 'required|in:aktif,mengundurkan diri,pindah,keluar,lulus,pkl',
+            'catatan_mutasi' => 'nullable|string|max:500',
         ]);
 
         $this->validateAcademicStatusRules((int) $validated['kelas_id'], $validated['status']);
 
-        $siswa = $this->siswaRepo->create($validated);
-        $this->syncGraduationHistoryIfLulus($siswa->id, (int) $validated['kelas_id'], $validated['status']);
+        $this->siswaRepo->create($validated);
 
         return redirect()->back()->with('success', 'Data siswa berhasil ditambahkan.');
     }
@@ -77,12 +78,14 @@ class SiswaController extends Controller
             'nis' => 'nullable|string|max:10|unique:siswas,nis,' . $id,
             'nama' => 'required|string|max:255',
             'kelas_id' => 'required|exists:kelas,id',
+            'angkatan' => 'nullable|string|max:20',
             'jenis_kelamin' => 'required|in:L,P',
             'tempat_lahir' => 'required|string|max:100',
             'tanggal_lahir' => 'required|date',
             'agama' => 'required|string|max:20',
             'no_hp_ortu' => 'nullable|string|max:20',
             'status' => 'required|in:aktif,mengundurkan diri,pindah,keluar,lulus,pkl',
+            'catatan_mutasi' => 'nullable|string|max:500',
         ]);
 
         $this->validateAcademicStatusRules((int) $validated['kelas_id'], $validated['status']);
@@ -95,7 +98,6 @@ class SiswaController extends Controller
         }
 
         $this->siswaRepo->update($id, $validated);
-        $this->syncGraduationHistoryIfLulus($id, (int) $validated['kelas_id'], $validated['status']);
 
         return redirect()->back()->with('success', 'Data siswa berhasil diperbarui.');
     }
@@ -124,30 +126,25 @@ class SiswaController extends Controller
     }
 
     /**
-     * Jika status siswa Kelas XII diubah menjadi 'lulus' lewat form Siswa,
-     * pastikan tercatat di riwayat_kelas_siswas pada Tahun Ajaran aktif.
+     * Memperbarui Catatan Khusus / Keterangan Mutasi (Siswa Pindahan / Tinggal Kelas)
+     * oleh Admin maupun Wali Kelas.
      */
-    private function syncGraduationHistoryIfLulus(int $siswaId, int $kelasId, string $status): void
+    public function updateCatatanMutasi(Request $request, int $id)
     {
-        if ($status !== 'lulus') {
-            return;
+        if (! AcademicScope::canEditSiswa($id)) {
+            abort(403, 'Anda tidak memiliki akses untuk mengubah catatan siswa ini.');
         }
 
-        $tahunAktif = \App\Models\TahunAjaran::where('is_active', true)->first()
-            ?? \App\Models\TahunAjaran::orderBy('id', 'desc')->first();
+        $validated = $request->validate([
+            'catatan_mutasi' => ['nullable', 'string', 'max:500'],
+        ]);
 
-        if ($tahunAktif) {
-            \App\Models\RiwayatKelasSiswa::updateOrCreate(
-                [
-                    'siswas_id'       => $siswaId,
-                    'tahun_ajaran_id' => $tahunAktif->id,
-                ],
-                [
-                    'kelas_id'            => $kelasId,
-                    'status_pembelajaran' => 'lulus',
-                ]
-            );
-        }
+        $siswa = Siswa::findOrFail($id);
+        $siswa->update([
+            'catatan_mutasi' => $validated['catatan_mutasi'] ?: null,
+        ]);
+
+        return redirect()->back()->with('success', 'Catatan mutasi siswa berhasil diperbarui.');
     }
 
     /**

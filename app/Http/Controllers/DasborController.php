@@ -72,7 +72,7 @@ class DasborController extends Controller
 
         $grafikStatusSiswa = $tahunAktif->map(function ($tahun) use ($demografi) {
             return [
-                'tahun_ajaran'      => $tahun->nama . ' (' . $tahun->semester . ')',
+                'tahun_ajaran'      => $tahun->semester ? "{$tahun->nama} ({$tahun->semester})" : $tahun->nama,
                 'aktif'             => (int) ($demografi->aktif ?? 0),
                 'pkl'               => (int) ($demografi->pkl ?? 0),
                 'pindah'            => (int) ($demografi->pindah ?? 0),

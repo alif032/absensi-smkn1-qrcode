@@ -111,10 +111,11 @@ Route::middleware([
         Route::get('/export-excel', [Controllers\SiswaController::class, 'exportExcel'])->name('export-excel');
     });
 
-    // --- PUSAT IMPOR DATA MASTER (FLEXIBLE EXCEL IMPORT) ---
+    // --- PUSAT IMPOR DATA MASTER EXCEL (MULTI-SHEET / TERPISAH) ---
     Route::middleware('permission:students.manage')->prefix('master-impor')->name('master-impor.')->group(function () {
         Route::get('/', [Controllers\MasterImporController::class, 'index'])->name('index');
         Route::post('/proses', [Controllers\MasterImporController::class, 'prosesImpor'])->name('proses');
+        Route::get('/simulasi-kenaikan', [Controllers\MasterImporController::class, 'unduhSimulasiKenaikan'])->name('simulasi-kenaikan');
         Route::post('/reset', [Controllers\MasterImporController::class, 'resetData'])->name('reset');
     });
 
@@ -221,6 +222,17 @@ Route::middleware([
         Route::post('/', [Controllers\HariLiburController::class, 'store'])->name('store');
         Route::put('/{id}', [Controllers\HariLiburController::class, 'update'])->name('update');
         Route::delete('/{id}', [Controllers\HariLiburController::class, 'destroy'])->name('destroy');
+    });
+
+    // --- KELULUSAN MASSAL PER ANGKATAN (COHORT) & CATATAN MUTASI/HISTORI ---
+    Route::middleware('permission:riwayat-kelas.manage')->prefix('akademik/riwayat-kelas')->name('akademik.riwayat-kelas.')->group(function () {
+        Route::get('/kandidat-lulus', [Controllers\Akademik\RiwayatKelasController::class, 'getKandidatKelulusanAngkatan'])->name('kandidat-lulus');
+        Route::post('/proses-kelulusan-angkatan', [Controllers\Akademik\RiwayatKelasController::class, 'prosesKelulusanAngkatan'])->name('proses-kelulusan-angkatan');
+    });
+
+    Route::middleware('permission:riwayat-kelas.manage|students.manage|attendance.edit')->group(function () {
+        Route::patch('/akademik/riwayat-kelas/{id}/catatan', [Controllers\Akademik\RiwayatKelasController::class, 'updateCatatan'])->name('akademik.riwayat-kelas.catatan');
+        Route::patch('/siswa/{id}/catatan-mutasi', [Controllers\SiswaController::class, 'updateCatatanMutasi'])->name('siswa.catatan-mutasi');
     });
 });
 
