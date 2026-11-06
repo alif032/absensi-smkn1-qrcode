@@ -107,6 +107,15 @@ const masterDataItems = computed(() => {
             show: hasPermission('students.manage'),
             badge: 'Excel',
         },
+        {
+            key: 'manajemen-perangkat',
+            title: 'Perangkat Scanner',
+            href: '/manajemen-perangkat',
+            icon: ShieldCheck, 
+            active: isActive('/manajemen-perangkat'),
+            show: hasPermission('devices.manage'),
+            badge: null,
+        },
     ];
 
     return items.filter((item) => item.show);

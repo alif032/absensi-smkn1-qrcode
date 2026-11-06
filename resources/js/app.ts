@@ -14,6 +14,8 @@ createInertiaApp({
             case name === 'Welcome':
             case name === 'Pemindai/Masuk':
             case name === 'Pemindai/Pulang':
+            case name === 'Pemindai/RegisterDevice': 
+            case name === 'Pemindai/DevicePending':  
             case name === 'auth/Unauthorized':
                 return null;
             case name.startsWith('auth/'):

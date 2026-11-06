@@ -43,6 +43,7 @@ class RolePermissionSeeder extends Seeder
             'pegawai.manage', // Kelola data master pegawai & penugasan jabatan
             'alumni.manage', // Lihat daftar alumni (siswa yang sudah lulus)
             'pkl.manage', // Lihat daftar siswa yang sedang PKL (Praktik Kerja Lapangan)
+            'devices.manage', // Kelola perangkat scanner (approve, reject, delete)
         ];
 
         foreach ($permissions as $permission) {

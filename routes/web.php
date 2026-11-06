@@ -22,7 +22,15 @@ Route::get('/', function () {
     ]);
 });
 
-Route::prefix('pemindai')->name('pemindai.')->group(function () {
+// 1. Route Registrasi Perangkat Baru (Pos Satpam)
+Route::prefix('perangkat-scanner')->name('scanner.device.')->group(function () {
+    Route::get('/daftar', [Controllers\ScannerDeviceController::class, 'showRegisterForm'])->name('register');
+    Route::post('/daftar', [Controllers\ScannerDeviceController::class, 'storeRegister'])->name('store');
+    Route::get('/pending', [Controllers\ScannerDeviceController::class, 'pendingNotice'])->name('pending');
+});
+
+// 2. Route Utama Pemindai (Wajib membawa Cookie Device Approved)
+Route::middleware(['device.approved'])->prefix('pemindai')->name('pemindai.')->group(function () {
     Route::redirect('/', '/pemindai/masuk')->name('index');
 
     Route::get('/masuk', [Controllers\PemindaiController::class, 'indexMasuk'])->name('masuk');
@@ -233,6 +241,14 @@ Route::middleware([
     Route::middleware('permission:riwayat-kelas.manage|students.manage|attendance.edit')->group(function () {
         Route::patch('/akademik/riwayat-kelas/{id}/catatan', [Controllers\Akademik\RiwayatKelasController::class, 'updateCatatan'])->name('akademik.riwayat-kelas.catatan');
         Route::patch('/siswa/{id}/catatan-mutasi', [Controllers\SiswaController::class, 'updateCatatanMutasi'])->name('siswa.catatan-mutasi');
+    });
+
+    // --- MANAJEMEN PERANGKAT SCANNER ---
+    Route::middleware('permission:devices.manage')->prefix('manajemen-perangkat')->name('admin.scanner.')->group(function () {
+        Route::get('/', [Controllers\ScannerDeviceController::class, 'adminIndex'])->name('index');
+        Route::post('/{id}/setujui', [Controllers\ScannerDeviceController::class, 'approve'])->name('approve');
+        Route::post('/{id}/tolak', [Controllers\ScannerDeviceController::class, 'reject'])->name('reject');
+        Route::delete('/{id}', [Controllers\ScannerDeviceController::class, 'destroy'])->name('destroy');
     });
 });
 
