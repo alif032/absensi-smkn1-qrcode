@@ -1,4 +1,3 @@
-
 <script setup>
 import { computed } from 'vue'
 import { Head } from '@inertiajs/vue3'
@@ -131,14 +130,14 @@ const kartuStatistik = computed(() => [
 ])
 
 const colorCard = {
-    blue: 'bg-blue-50 text-blue-600',
-    green: 'bg-emerald-50 text-emerald-600',
-    amber: 'bg-amber-50 text-amber-600',
-    sky: 'bg-sky-50 text-sky-600',
-    violet: 'bg-violet-50 text-violet-600',
-    rose: 'bg-rose-50 text-rose-600',
-    teal: 'bg-teal-50 text-teal-600',
-    orange: 'bg-orange-50 text-orange-600',
+    blue: 'bg-blue-50 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400',
+    green: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400',
+    amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400',
+    sky: 'bg-sky-50 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400',
+    violet: 'bg-violet-50 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400',
+    rose: 'bg-rose-50 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400',
+    teal: 'bg-teal-50 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400',
+    orange: 'bg-orange-50 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400',
 }
 
 const colorDot = {
@@ -305,7 +304,7 @@ const chartOptionsBase = {
         y: {
             beginAtZero: true,
             grid: {
-                color: '#EFF6FF',
+                color: 'rgba(239, 246, 255, 0.6)',
                 drawTicks: false,
             },
             border: {
@@ -403,11 +402,11 @@ const attendanceChartOptions = {
 <template>
     <Head title="Dashboard Akademik" />
 
-    <main class="min-h-screen bg-[#F0F7FF] px-4 py-5 font-sans text-slate-800 sm:px-6 sm:py-7 lg:px-8">
+    <main class="min-h-screen bg-[#F0F7FF] px-4 py-5 font-sans text-slate-800 dark:bg-gray-950 dark:text-gray-100 sm:px-6 sm:py-7 lg:px-8 transition-colors duration-200">
         <div class="mx-auto max-w-[1600px] space-y-6">
 
             <!-- HEADER -->
-            <header class="relative isolate overflow-hidden rounded-[26px] bg-gradient-to-br from-[#60A5FA] via-[#3B82F6] to-[#2563EB] px-5 py-6 text-white shadow-lg shadow-blue-200/60 sm:px-8 sm:py-8">
+            <header class="relative isolate overflow-hidden rounded-[26px] bg-gradient-to-br from-[#60A5FA] via-[#3B82F6] to-[#2563EB] px-5 py-6 text-white shadow-lg shadow-blue-200/60 dark:shadow-none sm:px-8 sm:py-8">
                 <div class="absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full border-[42px] border-white/[0.10]"></div>
                 <div class="absolute -bottom-28 right-1/4 -z-10 h-64 w-64 rounded-full bg-sky-200/20 blur-3xl"></div>
 
@@ -487,18 +486,18 @@ const attendanceChartOptions = {
             <section>
                 <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <p class="text-[10px] font-bold uppercase tracking-[.16em] text-blue-600">
+                        <p class="text-[10px] font-bold uppercase tracking-[.16em] text-blue-600 dark:text-blue-400">
                             Ringkasan Harian
                         </p>
-                        <h2 class="mt-1 text-lg font-bold tracking-tight text-slate-900">
+                        <h2 class="mt-1 text-lg font-bold tracking-tight text-slate-900 dark:text-white">
                             Statistik Kehadiran
                         </h2>
-                        <p class="mt-1 text-xs text-slate-500">
+                        <p class="mt-1 text-xs text-slate-500 dark:text-gray-400">
                             Rincian catatan absensi berdasarkan status dan waktu pulang.
                         </p>
                     </div>
 
-                    <span class="mt-2 w-fit rounded-lg border border-blue-100 bg-white px-3 py-2 text-[11px] font-medium text-slate-500 shadow-sm sm:mt-0">
+                    <span class="mt-2 w-fit rounded-lg border border-blue-100 bg-white px-3 py-2 text-[11px] font-medium text-slate-500 shadow-sm dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 sm:mt-0">
                         Data hari ini
                     </span>
                 </div>
@@ -507,14 +506,14 @@ const attendanceChartOptions = {
                     <article
                         v-for="card in kartuStatistik"
                         :key="card.label"
-                        class="group rounded-2xl border border-blue-100/80 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md hover:shadow-blue-100 sm:p-5"
+                        class="group rounded-2xl border border-blue-100/80 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md hover:shadow-blue-100 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700 dark:hover:shadow-none sm:p-5"
                     >
                         <div class="flex items-start justify-between gap-3">
                             <div>
-                                <p class="text-xs font-semibold text-slate-500">
+                                <p class="text-xs font-semibold text-slate-500 dark:text-gray-400">
                                     {{ card.label }}
                                 </p>
-                                <p class="mt-2 text-[30px] font-bold leading-none tracking-tight text-slate-900">
+                                <p class="mt-2 text-[30px] font-bold leading-none tracking-tight text-slate-900 dark:text-white">
                                     {{ formatAngka(card.value) }}
                                 </p>
                             </div>
@@ -527,12 +526,12 @@ const attendanceChartOptions = {
                             </div>
                         </div>
 
-                        <div class="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3">
+                        <div class="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-gray-800">
                             <span
                                 class="h-1.5 w-1.5 rounded-full"
                                 :class="colorDot[card.color]"
                             ></span>
-                            <p class="text-[11px] font-medium text-slate-400">
+                            <p class="text-[11px] font-medium text-slate-400 dark:text-gray-500">
                                 {{ card.description }}
                             </p>
                         </div>
@@ -544,21 +543,21 @@ const attendanceChartOptions = {
             <section class="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,.8fr)]">
 
                 <!-- GRAFIK STATUS SISWA -->
-                <article class="min-w-0 rounded-2xl border border-blue-100/80 bg-white p-5 shadow-sm sm:p-6">
+                <article class="min-w-0 rounded-2xl border border-blue-100/80 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
                     <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
                         <div>
-                            <p class="text-[10px] font-bold uppercase tracking-[.15em] text-blue-600">
+                            <p class="text-[10px] font-bold uppercase tracking-[.15em] text-blue-600 dark:text-blue-400">
                                 Data Siswa
                             </p>
-                            <h2 class="mt-1 text-base font-bold text-slate-900">
+                            <h2 class="mt-1 text-base font-bold text-slate-900 dark:text-white">
                                 Demografi Status Siswa
                             </h2>
-                            <p class="mt-1 text-xs leading-5 text-slate-500">
+                            <p class="mt-1 text-xs leading-5 text-slate-500 dark:text-gray-400">
                                 Jumlah siswa berdasarkan status pembelajaran pada tahun ajaran yang ditampilkan.
                             </p>
                         </div>
 
-                        <span class="rounded-lg bg-blue-50 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-blue-600">
+                        <span class="rounded-lg bg-blue-50 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
                             {{ props.grafikStatusSiswa.length }} Tahun Ajaran
                         </span>
                     </div>
@@ -575,50 +574,50 @@ const attendanceChartOptions = {
 
                     <div
                         v-else
-                        class="flex h-[310px] flex-col items-center justify-center rounded-xl bg-blue-50/50 text-center"
+                        class="flex h-[310px] flex-col items-center justify-center rounded-xl bg-blue-50/50 text-center dark:bg-gray-800/40"
                     >
                         <span class="text-3xl">&#128202;</span>
-                        <p class="mt-3 text-sm font-semibold text-slate-600">
+                        <p class="mt-3 text-sm font-semibold text-slate-600 dark:text-gray-300">
                             Data status siswa belum tersedia
                         </p>
-                        <p class="mt-1 max-w-xs text-xs leading-5 text-slate-400">
+                        <p class="mt-1 max-w-xs text-xs leading-5 text-slate-400 dark:text-gray-500">
                             Pastikan tahun ajaran sudah tersedia dan data siswa telah tercatat.
                         </p>
                     </div>
                 </article>
 
                 <!-- KOMPOSISI SISWA -->
-                <article class="rounded-2xl border border-blue-100/80 bg-white p-5 shadow-sm sm:p-6">
-                    <p class="text-[10px] font-bold uppercase tracking-[.15em] text-blue-600">
+                <article class="rounded-2xl border border-blue-100/80 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
+                    <p class="text-[10px] font-bold uppercase tracking-[.15em] text-blue-600 dark:text-blue-400">
                         Rincian Status
                     </p>
 
-                    <h2 class="mt-1 text-base font-bold text-slate-900">
+                    <h2 class="mt-1 text-base font-bold text-slate-900 dark:text-white">
                         Komposisi Siswa
                     </h2>
 
-                    <p class="mt-1 text-xs leading-5 text-slate-500">
+                    <p class="mt-1 text-xs leading-5 text-slate-500 dark:text-gray-400">
                         {{ statusPertama.tahun_ajaran }}
                     </p>
 
                     <div v-if="props.grafikStatusSiswa.length" class="mt-6">
                         <div class="flex items-end justify-between">
                             <div>
-                                <p class="text-xs text-slate-400">
+                                <p class="text-xs text-slate-400 dark:text-gray-500">
                                     Total kategori siswa (di luar lulus)
                                 </p>
-                                <p class="mt-1 text-3xl font-bold tracking-tight text-slate-900">
+                                <p class="mt-1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
                                     {{ formatAngka(totalSiswa) }}
                                 </p>
                             </div>
 
-                            <span class="rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-semibold text-blue-600">
+                            <span class="rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-semibold text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
                                 Siswa
                             </span>
                         </div>
 
                         <!-- Progress komposisi -->
-                        <div class="mt-5 flex h-2.5 overflow-hidden rounded-full bg-slate-100">
+                        <div class="mt-5 flex h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-gray-800">
                             <div
                                 v-for="item in rincianStatus"
                                 :key="item.label"
@@ -642,29 +641,29 @@ const attendanceChartOptions = {
                                         class="h-2.5 w-2.5 shrink-0 rounded-full"
                                         :class="item.color"
                                     ></span>
-                                    <span class="truncate text-xs font-medium text-slate-600">
+                                    <span class="truncate text-xs font-medium text-slate-600 dark:text-gray-300">
                                         {{ item.label }}
                                     </span>
                                 </div>
 
-                                <span class="text-xs font-bold tabular-nums text-slate-900">
+                                <span class="text-xs font-bold tabular-nums text-slate-900 dark:text-white">
                                     {{ formatAngka(item.value) }}
                                 </span>
                             </div>
                         </div>
 
                         <!-- Total lulus dipisahkan -->
-                        <div class="mt-6 border-t border-slate-100 pt-5">
-                            <div class="flex items-center justify-between rounded-xl bg-emerald-50 p-4">
+                        <div class="mt-6 border-t border-slate-100 pt-5 dark:border-gray-800">
+                            <div class="flex items-center justify-between rounded-xl bg-emerald-50 p-4 dark:bg-emerald-500/10">
                                 <div>
-                                    <p class="text-sm font-semibold text-emerald-700">
+                                    <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                                         Total Siswa Lulus
                                     </p>
-                                    <p class="mt-1 text-xs text-emerald-600">
+                                    <p class="mt-1 text-xs text-emerald-600 dark:text-emerald-500">
                                         Lulus dan tamat
                                     </p>
                                 </div>
-                                <span class="text-2xl font-bold text-emerald-700">
+                                <span class="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
                                     {{ formatAngka(statusPertama.total_lulus) }}
                                 </span>
                             </div>
@@ -673,12 +672,12 @@ const attendanceChartOptions = {
 
                     <div
                         v-else
-                        class="mt-6 rounded-xl bg-blue-50/50 px-4 py-8 text-center"
+                        class="mt-6 rounded-xl bg-blue-50/50 px-4 py-8 text-center dark:bg-gray-800/40"
                     >
-                        <p class="text-sm font-semibold text-slate-600">
+                        <p class="text-sm font-semibold text-slate-600 dark:text-gray-300">
                             Belum ada rincian siswa
                         </p>
-                        <p class="mt-1 text-xs text-slate-400">
+                        <p class="mt-1 text-xs text-slate-400 dark:text-gray-500">
                             Rincian akan muncul setelah data tersedia.
                         </p>
                     </div>
@@ -687,21 +686,21 @@ const attendanceChartOptions = {
 
             <!-- TREN ABSENSI -->
             <section>
-                <article class="rounded-2xl border border-blue-100/80 bg-white p-5 shadow-sm sm:p-6">
+                <article class="rounded-2xl border border-blue-100/80 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
                     <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
                         <div>
-                            <p class="text-[10px] font-bold uppercase tracking-[.15em] text-blue-600">
+                            <p class="text-[10px] font-bold uppercase tracking-[.15em] text-blue-600 dark:text-blue-400">
                                 Pemantauan Kehadiran
                             </p>
-                            <h2 class="mt-1 text-base font-bold text-slate-900">
+                            <h2 class="mt-1 text-base font-bold text-slate-900 dark:text-white">
                                 Tren Absensi Harian
                             </h2>
-                            <p class="mt-1 text-xs leading-5 text-slate-500">
+                            <p class="mt-1 text-xs leading-5 text-slate-500 dark:text-gray-400">
                                 Perbandingan hadir, terlambat, izin, sakit, dan alpa selama tujuh hari terakhir.
                             </p>
                         </div>
 
-                        <span class="rounded-lg bg-sky-50 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-sky-700">
+                        <span class="rounded-lg bg-sky-50 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
                             7 Hari Terakhir
                         </span>
                     </div>
@@ -718,13 +717,13 @@ const attendanceChartOptions = {
 
                     <div
                         v-else
-                        class="flex h-[300px] flex-col items-center justify-center rounded-xl bg-blue-50/50 text-center"
+                        class="flex h-[300px] flex-col items-center justify-center rounded-xl bg-blue-50/50 text-center dark:bg-gray-800/40"
                     >
                         <span class="text-3xl">&#128200;</span>
-                        <p class="mt-3 text-sm font-semibold text-slate-600">
+                        <p class="mt-3 text-sm font-semibold text-slate-600 dark:text-gray-300">
                             Data tren absensi belum tersedia
                         </p>
-                        <p class="mt-1 text-xs text-slate-400">
+                        <p class="mt-1 text-xs text-slate-400 dark:text-gray-500">
                             Grafik akan tampil setelah terdapat catatan absensi.
                         </p>
                     </div>
@@ -732,7 +731,7 @@ const attendanceChartOptions = {
             </section>
 
             <!-- FOOTER -->
-            <footer class="flex flex-col items-center justify-between gap-2 border-t border-blue-100 pt-5 pb-2 text-[11px] text-slate-400 sm:flex-row">
+            <footer class="flex flex-col items-center justify-between gap-2 border-t border-blue-100 pt-5 pb-2 text-[11px] text-slate-400 dark:border-gray-800 dark:text-gray-500 sm:flex-row">
                 <span>
                     Dashboard Akademik &middot; Sistem Monitoring Sekolah
                 </span>
