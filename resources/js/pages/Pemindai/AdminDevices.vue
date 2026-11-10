@@ -1,8 +1,8 @@
 <script setup>
-import { router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 
 defineProps({
-    devices: Array,
+    devices: Object,
 });
 
 const formatDate = (dateString) => {
@@ -31,6 +31,8 @@ const deleteDevice = (id) => {
 </script>
 
 <template>
+    <Head title="Manajemen Perangkat Scanner" />
+
     <div class="p-6 transition-colors duration-200">
         <div class="mb-6 flex items-center justify-between">
             <h1 class="text-xl font-bold text-gray-900 dark:text-white">Manajemen Perangkat Pemindai Absensi</h1>
@@ -48,7 +50,7 @@ const deleteDevice = (id) => {
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 bg-white dark:divide-gray-800 dark:bg-gray-900">
-                    <tr v-for="device in devices" :key="device.id" class="transition-colors hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
+                    <tr v-for="device in devices?.data" :key="device.id" class="transition-colors hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
                         <td class="px-6 py-4 text-sm font-medium text-gray-900 dark:text-white">{{ device.name }}</td>
                         <td class="px-6 py-4 text-xs font-mono text-gray-500 dark:text-gray-400">
                             {{ device.token ? device.token.substring(0, 16) + '...' : '-' }}
@@ -68,7 +70,7 @@ const deleteDevice = (id) => {
                             <button 
                                 v-if="device.status !== 'approved'"
                                 @click="approveDevice(device.id)"
-                                class="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-green-500 transition focus:outline-none focus:ring-2 focus:ring-green-600"
+                                class="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-green-500 transition focus:outline-none focus:ring-2 focus:ring-green-600 cursor-pointer"
                             >
                                 Setujui
                             </button>
@@ -76,24 +78,59 @@ const deleteDevice = (id) => {
                             <button 
                                 v-if="device.status === 'approved'"
                                 @click="rejectDevice(device.id)"
-                                class="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-amber-400 transition focus:outline-none focus:ring-2 focus:ring-amber-500"
+                                class="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-amber-400 transition focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer"
                             >
                                 Cabut Akses
                             </button>
 
                             <button 
                                 @click="deleteDevice(device.id)"
-                                class="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-red-500 transition focus:outline-none focus:ring-2 focus:ring-red-600"
+                                class="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-red-500 transition focus:outline-none focus:ring-2 focus:ring-red-600 cursor-pointer"
                             >
                                 Hapus
                             </button>
                         </td>
                     </tr>
-                    <tr v-if="devices.length === 0">
+                    <tr v-if="!devices?.data || devices.data.length === 0">
                         <td colspan="5" class="px-6 py-8 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada perangkat yang mendaftar.</td>
                     </tr>
                 </tbody>
             </table>
+
+            <!-- Pagination Bar Perangkat Scanner -->
+            <div
+                v-if="devices?.links && devices.data.length > 0"
+                class="flex flex-col items-center justify-between gap-3 border-t border-gray-200 bg-gray-50/70 px-6 py-4 dark:border-gray-800 dark:bg-gray-900/50 sm:flex-row"
+            >
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Menampilkan
+                    <span class="font-semibold text-gray-700 dark:text-gray-200">{{ devices.from || 0 }}</span>
+                    sampai
+                    <span class="font-semibold text-gray-700 dark:text-gray-200">{{ devices.to || 0 }}</span>
+                    dari
+                    <span class="font-semibold text-gray-700 dark:text-gray-200">{{ devices.total || 0 }}</span>
+                    perangkat
+                </p>
+
+                <div class="flex flex-wrap justify-center gap-1">
+                    <template v-for="(link, index) in devices.links" :key="index">
+                        <component
+                            :is="link.url ? Link : 'span'"
+                            :href="link.url || undefined"
+                            v-html="link.label"
+                            preserve-scroll
+                            class="rounded-lg border px-3 py-1.5 text-xs font-medium transition"
+                            :class="{
+                                'border-indigo-600 bg-indigo-600 text-white': link.active,
+                                'border-gray-200 bg-white text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700':
+                                    link.url && !link.active,
+                                'cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-600':
+                                    !link.url,
+                            }"
+                        />
+                    </template>
+                </div>
+            </div>
         </div>
     </div>
 </template>

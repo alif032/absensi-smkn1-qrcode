@@ -159,6 +159,41 @@ watch([selectedTahun, selectedAngkatan, searchQuery], () => {
                         </tbody>
                     </table>
                 </div>
+
+                <!-- Pagination Bar Buku Induk Alumni -->
+                <div
+                    v-if="alumniList?.links && alumniList.data.length > 0"
+                    class="flex flex-col items-center justify-between gap-3 border-t border-gray-200 bg-gray-50/70 p-4 dark:border-gray-700 dark:bg-gray-900/30 sm:flex-row"
+                >
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                        Menampilkan
+                        <span class="font-semibold text-gray-700 dark:text-gray-200">{{ alumniList.from }}</span>
+                        sampai
+                        <span class="font-semibold text-gray-700 dark:text-gray-200">{{ alumniList.to }}</span>
+                        dari
+                        <span class="font-semibold text-gray-700 dark:text-gray-200">{{ alumniList.total }}</span>
+                        data alumni
+                    </p>
+
+                    <div class="flex flex-wrap justify-center gap-1">
+                        <template v-for="(link, index) in alumniList.links" :key="index">
+                            <component
+                                :is="link.url ? Link : 'span'"
+                                :href="link.url"
+                                v-html="link.label"
+                                preserve-scroll
+                                class="rounded-lg border px-3 py-1.5 text-xs font-medium transition"
+                                :class="{
+                                    'border-indigo-600 bg-indigo-600 text-white': link.active,
+                                    'border-gray-200 bg-white text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700':
+                                        link.url && !link.active,
+                                    'cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-600':
+                                        !link.url,
+                                }"
+                            />
+                        </template>
+                    </div>
+                </div>
             </div>
 
         </div>

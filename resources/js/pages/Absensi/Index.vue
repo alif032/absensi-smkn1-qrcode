@@ -1,7 +1,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Head, useForm, router } from '@inertiajs/vue3'
+import { Head, Link, useForm, router } from '@inertiajs/vue3'
 
 interface Siswa {
     id: number
@@ -32,9 +32,16 @@ interface AbsensiItem {
 
 interface PaginatedAbsensi {
     data: AbsensiItem[]
-    links?: any[]
+    links?: {
+        url: string | null
+        label: string
+        active: boolean
+    }[]
     current_page?: number
     last_page?: number
+    from?: number | null
+    to?: number | null
+    total?: number
 }
 
 interface Filters {
@@ -277,7 +284,7 @@ const getStatusLabel = (status?: string | null) => {
                 </div>
 
                 <span class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                    {{ absensiList?.data?.length || 0 }} Data
+                    Total: {{ absensiList?.total ?? absensiList?.data?.length ?? 0 }} Siswa
                 </span>
             </div>
 
@@ -364,6 +371,42 @@ const getStatusLabel = (status?: string | null) => {
 
                     </tbody>
                 </table>
+            </div>
+
+            <!-- PAGINATION BAR KELOLA PRESENSI -->
+            <div
+                v-if="absensiList?.links && absensiList.data.length > 0"
+                class="flex flex-col items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-900/50 sm:flex-row"
+            >
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Menampilkan
+                    <span class="font-semibold text-slate-700 dark:text-slate-200">{{ absensiList.from || 0 }}</span>
+                    sampai
+                    <span class="font-semibold text-slate-700 dark:text-slate-200">{{ absensiList.to || 0 }}</span>
+                    dari
+                    <span class="font-semibold text-slate-700 dark:text-slate-200">{{ absensiList.total || 0 }}</span>
+                    data presensi siswa
+                </p>
+
+                <div class="flex flex-wrap justify-center gap-1">
+                    <template v-for="(link, index) in absensiList.links" :key="index">
+                        <component
+                            :is="link.url ? Link : 'span'"
+                            :href="link.url || undefined"
+                            v-html="link.label"
+                            preserve-scroll
+                            preserve-state
+                            class="rounded-lg border px-3 py-1.5 text-xs font-medium transition"
+                            :class="{
+                                'border-indigo-600 bg-indigo-600 text-white shadow-xs': link.active,
+                                'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700':
+                                    link.url && !link.active,
+                                'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600':
+                                    !link.url,
+                            }"
+                        />
+                    </template>
+                </div>
             </div>
         </div>
 

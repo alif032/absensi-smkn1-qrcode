@@ -78,7 +78,7 @@ class ScannerDeviceController extends Controller
     public function adminIndex()
     {
         return Inertia::render('Pemindai/AdminDevices', [
-            'devices' => ScannerDevice::latest()->get(),
+            'devices' => ScannerDevice::latest()->paginate(10)->withQueryString(),
         ]);
     }
 
