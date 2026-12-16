@@ -128,7 +128,7 @@ Route::middleware([
     });
 
     // --- AKADEMIK & KELAS (Dropdown Menu & CRUD Lengkap dengan Permission Terpisah) ---
-    Route::middleware('permission:classes.manage')->prefix('akademik')->name('akademik.')->group(function () {
+    Route::prefix('akademik')->name('akademik.')->group(function () {
 
         // 1. Bidang Keahlian
         Route::middleware('permission:bidang-keahlian.manage')->group(function () {
